@@ -31,9 +31,11 @@
       <div class="field"><label for="setupName">YOUR NAME</label><input id="setupName" maxlength="50" autocomplete="name" placeholder="Name"></div>
       <div class="field"><label for="setupEmail">SIGNED-IN GMAIL ACCOUNT</label><input id="setupEmail" type="email" maxlength="120" autocomplete="email" readonly placeholder="Google account required"></div>
       <div class="field-grid">
+        <div class="field"><label for="setupAge">AGE (YEARS)</label><input id="setupAge" type="number" min="13" max="100" step="1" inputmode="numeric" placeholder="Your age"></div>
         <div class="field"><label for="setupHeight">HEIGHT (CM)</label><input id="setupHeight" type="number" min="100" max="230" step="0.1" inputmode="decimal" placeholder="e.g. 178"></div>
         <div class="field"><label for="setupWeight">WEIGHT (KG)</label><input id="setupWeight" type="number" min="25" max="200" step="0.1" inputmode="decimal" placeholder="e.g. 70"></div>
       </div>
+      <div class="field"><label for="setupActivity">CURRENT ACTIVITY LEVEL</label><select id="setupActivity"><option value="light">Lightly active</option><option value="moderate">Moderately active</option><option value="active">Active most days</option></select></div>
       <div class="field"><label for="setupStudy">WHAT ARE YOU STUDYING FOR?</label><input id="setupStudy" maxlength="100" placeholder="e.g. NEET 2027"></div>
       <div class="field"><label for="setupDiet">FOOD PREFERENCE</label><select id="setupDiet"><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option><option value="other">Other / flexible</option></select></div>
       <button class="btn full" data-action="complete-onboarding">Create my VYRO profile</button>
