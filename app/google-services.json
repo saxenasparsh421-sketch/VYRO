@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "784625223631",
+    "project_id": "vyro-41a4a",
+    "storage_bucket": "vyro-41a4a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:784625223631:android:f11df603a1041abbae74ba",
+        "android_client_info": {
+          "package_name": "com.vyro.tracker"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "784625223631-htnv39n2cjlqtqqcg6rtuq26eldo3na2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD-wVTK5rvC77gbT0XDm7lGyo-YsE-CZfo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "784625223631-htnv39n2cjlqtqqcg6rtuq26eldo3na2.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
