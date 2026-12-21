@@ -267,7 +267,11 @@
 
   function renderFood() {
     const log = logToday();
-    const tomorrowPlan = tomorrowMealPlan();
+    const draftPlan = tomorrowMealPlan();
+    const tomorrowPlan = state.mealPlans && state.mealPlans[tomorrowKey] ? { plan: state.mealPlans[tomorrowKey], reason: 'You reviewed and approved this plan.' } : draftPlan;
+    const yd = new Date(); yd.setDate(yd.getDate() - 1);
+    const ylog = state.days[dateKey(yd)];
+    const comparison = ylog && Object.values(ylog.meals || {}).some(Boolean) ? 'Yesterday you logged: ' + Object.values(ylog.meals).filter(Boolean).join(' · ') + '.' : 'Log yesterday’s meals to enable a useful day-to-day comparison.';
     const labels = { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner' };
     const todayRows = Object.keys(labels).map((key) => `<div class="meal-row"><div class="meal-type">${labels[key]}</div><div class="meal-input"><input id="meal-${key}" type="text" maxlength="180" placeholder="What did you eat?" value="${esc(log.meals[key] || '')}"></div></div>`).join('');
     const tomorrowRows = Object.keys(labels).map((key) => `<div class="stat-line"><span>${labels[key]}</span><strong style="text-align:right;font-weight:550">${esc(tomorrowPlan.plan[key])}</strong></div>`).join('');
@@ -277,7 +281,7 @@
       <div class="section-head"><div class="section-title">What did you eat today?</div><span class="pill">Food diary</span></div>
       <div class="card">${todayRows}<button class="btn full" data-action="save-meals" style="margin-top:14px">Save today's meals</button></div>
       <div class="section-head"><div class="section-title">Tomorrow’s meal proposal</div><span class="pill">Review first</span></div>
-      <div class="card flat">${tomorrowRows}<div class="small-note" style="margin-top:10px">${esc(tomorrowPlan.reason)} Compare with yesterday’s log in your journal, then approve this plan before using it.</div><button class="btn full" style="margin-top:12px" data-action="approve-meal-plan">Approve tomorrow’s plan</button></div>
+      <div class="card flat">${tomorrowRows}<div class="small-note" style="margin-top:10px">${esc(tomorrowPlan.reason)} ${esc(comparison)}</div><button class="btn full" style="margin-top:12px" data-action="approve-meal-plan">Approve tomorrow’s plan</button></div>
       <div class="section-head"><div class="section-title">Simple nutrition checklist</div></div>
       <div class="card flat"><div class="stat-line"><span>Include a protein source</span><strong>Dal · chana · rajma · paneer · soy</strong></div><div class="stat-line"><span>Include variety</span><strong>Fruit · vegetables · grains</strong></div><div class="stat-line"><span>Hydration</span><strong>Drink regularly through the day</strong></div><div class="stat-line"><span>Consistency</span><strong>Do not skip meals to compensate</strong></div></div>`;
   }
@@ -294,10 +298,10 @@
     }).join('');
     $('page-study').innerHTML = `
       <div class="eyebrow">NEET PREPARATION</div><div class="page-heading">Protect your focus.</div><p class="subheading">Record real sessions, not just planned hours.</p>
-      <div class="card hero-card" style="margin-top:16px"><div class="eyebrow">TODAY'S FOCUS TIME</div><div class="hero-title" style="font-size:34px">${formatHours(total)}</div><div class="hero-copy">Biology · Chemistry · Physics</div><div class="hero-bottom"><div class="hero-bottom-text"><strong>${subjects.filter((s) => num(log.studyMinutes[s]) > 0).length} subjects touched</strong><span>Take breaks and protect sleep.</span></div><span class="pill">NEET 2027</span></div></div>
+      <div class="card hero-card" style="margin-top:16px"><div class="eyebrow">TODAY'S FOCUS TIME</div><div class="hero-title" style="font-size:34px">${formatHours(total)}</div><div class="hero-copy">${esc(state.profile.studyFocus || 'Your study goal')}</div><div class="hero-bottom"><div class="hero-bottom-text"><strong>All study sessions combined</strong><span>Take breaks and protect sleep.</span></div><span class="pill">NEET 2027</span></div></div>
       <div class="section-head"><div class="section-title">Study timer</div><span class="pill">Focus session</span></div>
       <div class="card"><div class="field-grid"><div class="field"><label for="studySubject">SUBJECT</label><select id="studySubject">${subjects.map((s) => `<option ${active && active.subject === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div><div class="field"><label for="studyChapter">CHAPTER / TOPIC</label><input id="studyChapter" maxlength="90" placeholder="e.g. Cell: The Unit of Life" value="${active ? esc(active.chapter || '') : ''}"></div></div>
-        <div class="timer-card"><div><div class="eyebrow">${active ? `RUNNING · ${esc(active.subject)}` : 'READY WHEN YOU ARE'}</div><div class="timer-display" id="studyDisplay">${pad(Math.floor(elapsed / 3600))}:${pad(Math.floor((elapsed % 3600) / 60))}:${pad(elapsed % 60)}</div></div><div class="button-row">${active ? '<button class="btn" data-action="study-stop">Finish</button>' : '<button class="btn" data-action="study-start">Start</button>'}</div></div>
+        <div class="timer-card"><div><div class="eyebrow">${active ? `STUDY SESSION RUNNING` : 'READY WHEN YOU ARE'}</div><div class="timer-display" id="studyDisplay">${pad(Math.floor(elapsed / 3600))}:${pad(Math.floor((elapsed % 3600) / 60))}:${pad(elapsed % 60)}</div></div><div class="button-row">${active ? '<button class="btn" data-action="study-stop">Finish</button>' : '<button class="btn" data-action="study-start">Start</button>'}</div></div>
         <div class="small-note" style="margin-top:10px">The timer records elapsed minutes when you finish. Sessions longer than 12 hours are capped to prevent accidental background logging.</div></div>
       <div class="section-head"><div class="section-title">Total study time</div></div><div class="card flat"><div class="stat-line"><span>Today</span><strong>${formatHours(total)}</strong></div></div>
       <div class="section-head"><div class="section-title">Add a completed chapter</div></div>
@@ -481,14 +485,11 @@
     if (!state.activeStudy) return;
     const active = state.activeStudy;
     const elapsedMinutes = Math.min(720, Math.max(1, Math.floor((Date.now() - active.startedAt) / 60000)));
-    if (active.date !== todayKey) {
-      ensureLog(active.date).studyMinutes[active.subject] = num(ensureLog(active.date).studyMinutes[active.subject]) + elapsedMinutes;
-    } else {
-      const log = logToday(); log.studyMinutes[active.subject] = num(log.studyMinutes[active.subject]) + elapsedMinutes;
-      log.done.study = true;
-      if (active.chapter) log.chapters.push({ subject: active.subject, name: active.chapter });
-    }
-    delete state.activeStudy; saveState(); clearInterval(studyTicker); renderStudy(); showToast(`${elapsedMinutes} min added to ${active.subject}.`);
+    const log = ensureLog(active.date || todayKey);
+    log.totalStudyMinutes = num(log.totalStudyMinutes) + elapsedMinutes;
+    log.done.study = true;
+    if (active.chapter) log.chapters.push({ name: active.chapter });
+    delete state.activeStudy; saveState(); clearInterval(studyTicker); renderStudy(); showToast(`${elapsedMinutes} min added to total study time.`);
   }
 
   function addChapter() {
@@ -554,7 +555,7 @@
     if (action === 'navigate') go(button.dataset.page);
     if (action === 'open-task') go(button.dataset.page);
     if (action === 'complete-onboarding') completeOnboarding();
-    if (action === 'approve-meal-plan') { state.mealPlans = state.mealPlans || {}; state.mealPlans[tomorrowKey] = tomorrowMealPlan().plan; saveState(); renderFood(); showToast('Tomorrow’s meal plan approved.'); }
+    if (action === 'approve-meal-plan') { const meals = Object.values(logToday().meals || {}); if (meals.some((meal) => !String(meal).trim())) { showToast('First log breakfast, lunch, snack and dinner for today.'); return; } state.mealPlans = state.mealPlans || {}; state.mealPlans[tomorrowKey] = tomorrowMealPlan().plan; saveState(); renderFood(); showToast('Tomorrow’s meal plan approved.'); }
     if (action === 'save-run') saveRun();
     if (action === 'save-exercise') saveExercise();
     if (action === 'save-meals') saveMeals();
