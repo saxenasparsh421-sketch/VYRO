@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
         try {
             GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(
                     ((CustomCredential) credential).getData());
-            String email = google.getId();
+            String email = google.getEmail();
             // GoogleIdTokenCredential.getId() is the account email for the standard Google ID token.
             String name = google.getDisplayName() == null ? "" : google.getDisplayName();
             notifyGoogleSignIn(name, email, "");
