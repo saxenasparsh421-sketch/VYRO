@@ -251,6 +251,10 @@
     const index = (new Date().getDay() + 1) % mealTemplates.length;
     const plan = Object.assign({}, mealTemplates[index]);
     let reason = 'A varied vegetarian template; adjust portions to appetite and what is available at home.';
+    const eaten = Object.values(today.meals || {}).join(' ').toLowerCase();
+    if (eaten.includes('dal')) { plan.lunch = 'Rajma or chole, rice/roti and seasonal vegetables'; reason = 'Today already included dal, so tomorrow offers a different pulse option.'; }
+    if (eaten.includes('paneer')) { plan.dinner = 'Soy chunks or mixed dal with roti and vegetables'; reason = 'You logged paneer today, so tomorrow suggests another vegetarian protein option.'; }
+    if (eaten.includes('poha')) { plan.breakfast = 'Besan chilla, curd and a seasonal fruit'; reason = 'You had poha today, so tomorrow’s breakfast is varied.'; }
     if (note.includes('no paneer') || note.includes('paneer nahi')) {
       plan.dinner = 'Soy chunks or dal with roti and seasonal vegetables';
       reason = 'You noted paneer may not be available, so tomorrow uses a different protein-rich option.';
