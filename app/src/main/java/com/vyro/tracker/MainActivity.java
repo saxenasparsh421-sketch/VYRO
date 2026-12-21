@@ -225,6 +225,11 @@ public class MainActivity extends Activity {
         VyroBridge(Context context) { this.context = context; }
 
         @JavascriptInterface
+        public void beginGoogleSignIn() {
+            runOnUiThread(() -> MainActivity.this.beginGoogleSignIn());
+        }
+
+        @JavascriptInterface
         public String loadState() {
             return getSharedPreferences(PREFS, MODE_PRIVATE).getString("state", "{}");
         }
