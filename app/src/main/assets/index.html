@@ -48,9 +48,7 @@
         <img class="brand-logo" src="vyro_logo.webp" alt="VYRO">
         <div><div class="brand-name">VYRO</div><div class="brand-sub">PERSONAL PERFORMANCE</div></div>
       </div>
-      <button class="icon-button" id="openSettings" aria-label="Settings" title="Settings">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6 9.7 7l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2v2.4h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-      </button>
+      <button class="profile-avatar" id="openSettings" aria-label="Open profile and settings" title="Profile and settings"><span id="profileInitial">V</span></button>
     </header>
 
     <main id="mainContent">
@@ -63,11 +61,10 @@
     </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
-      <button class="nav-item active" data-page="today"><span class="nav-glyph">◫</span><span>Today</span></button>
-      <button class="nav-item" data-page="train"><span class="nav-glyph">⌁</span><span>Train</span></button>
-      <button class="nav-item" data-page="food"><span class="nav-glyph">◌</span><span>Food</span></button>
+      <button class="nav-item active" data-page="today"><span class="nav-glyph">⌂</span><span>Home</span></button>
+      <button class="nav-item" data-page="train"><span class="nav-glyph">↗</span><span>Training</span></button>
+      <button class="nav-item" data-page="food"><span class="nav-glyph">◌</span><span>Diet</span></button>
       <button class="nav-item" data-page="study"><span class="nav-glyph">▤</span><span>Study</span></button>
-      <button class="nav-item" data-page="journal"><span class="nav-glyph">☷</span><span>Journal</span></button>
     </nav>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
