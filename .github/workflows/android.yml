@@ -31,6 +31,20 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Cache stable debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: vyro-debug-keystore-v1
+
+      - name: Prepare debug signing key and print SHA-1
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA-1:"
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -38,6 +52,23 @@ jobs:
 
       - name: Install Android platform and build tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Configure Google OAuth client ID
+        env:
+          VYRO_WEB_CLIENT_ID: ${{ vars.VYRO_WEB_CLIENT_ID }}
+        run: |
+          if [ -n "$VYRO_WEB_CLIENT_ID" ]; then
+            python3 - <<'PY'
+            import os, pathlib
+            p = pathlib.Path("app/src/main/res/values/strings.xml")
+            s = p.read_text()
+            s = s.replace("YOUR_WEB_CLIENT_ID.apps.googleusercontent.com", os.environ["VYRO_WEB_CLIENT_ID"])
+            p.write_text(s)
+            print("Google Web OAuth client ID configured.")
+            PY
+          else
+            echo "::warning::VYRO_WEB_CLIENT_ID is not configured; the APK will build, but Gmail sign-in remains locked until it is added as a repository variable."
+          fi
 
       - name: Validate JavaScript and XML assets
         run: |
@@ -52,6 +83,9 @@ jobs:
 
       - name: Run tests, lint and assemble APK
         run: gradle --no-daemon --stacktrace testDebugUnitTest lintDebug assembleDebug
+
+      - name: Print APK signing certificate fingerprint
+        run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
