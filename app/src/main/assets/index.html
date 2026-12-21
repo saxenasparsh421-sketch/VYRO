@@ -8,14 +8,28 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <section class="sign-in-gate hidden" id="signInGate">
+    <div class="sign-in-brand">
+      <img class="sign-in-logo" src="vyro_logo.webp" alt="VYRO logo">
+      <div class="eyebrow">TRAIN · TRACK · IMPROVE</div>
+    </div>
+    <h1>Welcome to VYRO.</h1>
+    <p class="subheading">Sign in with your Gmail account to create your personal profile and keep your daily routine organised.</p>
+    <div class="card sign-in-card">
+      <div class="eyebrow">YOUR ACCOUNT</div>
+      <button class="btn google-sign-in full" data-action="google-sign-in"><span class="google-g">G</span> Continue with Google</button>
+      <p class="small-note" id="signInMessage">Google sign-in is required before setting up your profile.</p>
+    </div>
+    <p class="small-note sign-in-privacy">VYRO only receives your Google account name and email for sign-in. Your health and daily entries stay on this device in this build.</p>
+  </section>
   <section class="onboarding hidden" id="onboarding">
-    <div class="onboarding-brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6 16 26 27 6"/><path class="inner-mark" d="m12 14 4 8 4-8"/></svg><span>VYRO</span></div>
+    <div class="onboarding-brand"><img class="brand-logo-large" src="vyro_logo.webp" alt="VYRO logo"><span>VYRO</span></div>
     <div class="eyebrow">YOUR PERSONAL SPACE</div>
     <h1>Let's set up your day.</h1>
     <p class="subheading">A few details help VYRO keep your training, food, sleep and study realistic.</p>
     <div class="card onboarding-card">
       <div class="field"><label for="setupName">YOUR NAME</label><input id="setupName" maxlength="50" autocomplete="name" placeholder="Name"></div>
-      <div class="field"><label for="setupEmail">GMAIL ADDRESS (OPTIONAL)</label><input id="setupEmail" type="email" maxlength="120" autocomplete="email" placeholder="you@gmail.com"></div>
+      <div class="field"><label for="setupEmail">SIGNED-IN GMAIL ACCOUNT</label><input id="setupEmail" type="email" maxlength="120" autocomplete="email" readonly placeholder="Google account required"></div>
       <div class="field-grid">
         <div class="field"><label for="setupHeight">HEIGHT (CM)</label><input id="setupHeight" type="number" min="100" max="230" step="0.1" inputmode="decimal" placeholder="e.g. 178"></div>
         <div class="field"><label for="setupWeight">WEIGHT (KG)</label><input id="setupWeight" type="number" min="25" max="200" step="0.1" inputmode="decimal" placeholder="e.g. 70"></div>
@@ -23,13 +37,13 @@
       <div class="field"><label for="setupStudy">WHAT ARE YOU STUDYING FOR?</label><input id="setupStudy" maxlength="100" placeholder="e.g. NEET 2027"></div>
       <div class="field"><label for="setupDiet">FOOD PREFERENCE</label><select id="setupDiet"><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option><option value="other">Other / flexible</option></select></div>
       <button class="btn full" data-action="complete-onboarding">Create my VYRO profile</button>
-      <p class="small-note">Your profile stays on this phone. Entering a Gmail address does not sign you in or sync data; secure Google sign-in needs account configuration.</p>
+      <p class="small-note">Your Google account is linked for sign-in. Profile and activity records are stored on this phone in this version.</p>
     </div>
   </section>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand-lockup">
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6 16 26 27 6"/><path class="inner-mark" d="m12 14 4 8 4-8"/></svg>
+        <img class="brand-logo" src="vyro_logo.webp" alt="VYRO">
         <div><div class="brand-name">VYRO</div><div class="brand-sub">PERSONAL PERFORMANCE</div></div>
       </div>
       <button class="icon-button" id="openSettings" aria-label="Settings" title="Settings">
