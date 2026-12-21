@@ -18,7 +18,7 @@
 
   const defaultState = () => ({
     version: 1,
-    profile: { heightCm: '', weightKg: '', strengthCleared: false, reminders: defaultReminders },
+    profile: { name: '', email: '', studyFocus: '', dietPreference: 'vegetarian', heightCm: '', weightKg: '', onboarded: false, strengthCleared: false, reminders: defaultReminders },
     days: {},
     createdAt: new Date().toISOString()
   });
@@ -42,6 +42,7 @@
       state = defaultState();
     }
     if (!state.profile) state.profile = defaultState().profile;
+    state.profile = Object.assign(defaultState().profile, state.profile);
     if (!Array.isArray(state.profile.reminders)) state.profile.reminders = defaultReminders;
     if (!state.days || typeof state.days !== 'object') state.days = {};
     ensureLog(todayKey);
@@ -96,6 +97,28 @@
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2300);
   }
 
+  function renderOnboarding() {
+    $('onboarding').classList.remove('hidden');
+    document.querySelector('.app-shell').classList.add('hidden');
+    $('setupName').value = state.profile.name || '';
+    $('setupEmail').value = state.profile.email || '';
+    $('setupHeight').value = state.profile.heightCm || '';
+    $('setupWeight').value = state.profile.weightKg || '';
+    $('setupStudy').value = state.profile.studyFocus || '';
+    $('setupDiet').value = state.profile.dietPreference || 'vegetarian';
+  }
+
+  function completeOnboarding() {
+    var name = $('setupName').value.trim(), email = $('setupEmail').value.trim();
+    var height = $('setupHeight').value.trim(), weight = $('setupWeight').value.trim();
+    var studyFocus = $('setupStudy').value.trim();
+    if (!name || !height || !weight || !studyFocus) { showToast('Complete name, height, weight and study goal.'); return; }
+    if (email && !/^[^\\s@]+@gmail\\.com$/i.test(email)) { showToast('Enter a valid Gmail address, or leave it blank.'); return; }
+    if (num(height) < 100 || num(height) > 230 || num(weight) < 25 || num(weight) > 200) { showToast('Please check the height and weight values.'); return; }
+    Object.assign(state.profile, { name:name, email:email, heightCm:height, weightKg:weight, studyFocus:studyFocus, dietPreference:$('setupDiet').value, onboarded:true });
+    saveState(); $('onboarding').classList.add('hidden'); document.querySelector('.app-shell').classList.remove('hidden');
+    renderPage('today'); showToast('Your VYRO profile is ready.');
+  }
   function go(page) {
     activePage = page;
     document.querySelectorAll('.page').forEach((node) => node.classList.toggle('active', node.id === `page-${page}`));
@@ -253,8 +276,8 @@
       <div class="notice" style="margin-top:16px"><strong>No restrictive targets.</strong> VYRO does not calculate weight-loss calories or bodybuilding macros. Use regular meals and comfortable portions while you are still growing.</div>
       <div class="section-head"><div class="section-title">What did you eat today?</div><span class="pill">Food diary</span></div>
       <div class="card">${todayRows}<button class="btn full" data-action="save-meals" style="margin-top:14px">Save today's meals</button></div>
-      <div class="section-head"><div class="section-title">Tomorrow's meal ideas</div><span class="pill">Personalised suggestions</span></div>
-      <div class="card flat">${tomorrowRows}<div class="small-note" style="margin-top:10px">${esc(tomorrowPlan.reason)} Swap foods freely for similar vegetarian options you enjoy and have available.</div></div>
+      <div class="section-head"><div class="section-title">Tomorrow’s meal proposal</div><span class="pill">Review first</span></div>
+      <div class="card flat">${tomorrowRows}<div class="small-note" style="margin-top:10px">${esc(tomorrowPlan.reason)} Compare with yesterday’s log in your journal, then approve this plan before using it.</div><button class="btn full" style="margin-top:12px" data-action="approve-meal-plan">Approve tomorrow’s plan</button></div>
       <div class="section-head"><div class="section-title">Simple nutrition checklist</div></div>
       <div class="card flat"><div class="stat-line"><span>Include a protein source</span><strong>Dal · chana · rajma · paneer · soy</strong></div><div class="stat-line"><span>Include variety</span><strong>Fruit · vegetables · grains</strong></div><div class="stat-line"><span>Hydration</span><strong>Drink regularly through the day</strong></div><div class="stat-line"><span>Consistency</span><strong>Do not skip meals to compensate</strong></div></div>`;
   }
@@ -276,7 +299,7 @@
       <div class="card"><div class="field-grid"><div class="field"><label for="studySubject">SUBJECT</label><select id="studySubject">${subjects.map((s) => `<option ${active && active.subject === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div><div class="field"><label for="studyChapter">CHAPTER / TOPIC</label><input id="studyChapter" maxlength="90" placeholder="e.g. Cell: The Unit of Life" value="${active ? esc(active.chapter || '') : ''}"></div></div>
         <div class="timer-card"><div><div class="eyebrow">${active ? `RUNNING · ${esc(active.subject)}` : 'READY WHEN YOU ARE'}</div><div class="timer-display" id="studyDisplay">${pad(Math.floor(elapsed / 3600))}:${pad(Math.floor((elapsed % 3600) / 60))}:${pad(elapsed % 60)}</div></div><div class="button-row">${active ? '<button class="btn" data-action="study-stop">Finish</button>' : '<button class="btn" data-action="study-start">Start</button>'}</div></div>
         <div class="small-note" style="margin-top:10px">The timer records elapsed minutes when you finish. Sessions longer than 12 hours are capped to prevent accidental background logging.</div></div>
-      <div class="section-head"><div class="section-title">Subject breakdown</div></div><div class="card flat">${focus}</div>
+      <div class="section-head"><div class="section-title">Total study time</div></div><div class="card flat"><div class="stat-line"><span>Today</span><strong>${formatHours(total)}</strong></div></div>
       <div class="section-head"><div class="section-title">Add a completed chapter</div></div>
       <div class="card"><div class="field-grid"><div class="field"><label for="chapterSubject">SUBJECT</label><select id="chapterSubject">${subjects.map((s) => `<option>${s}</option>`).join('')}</select></div><div class="field"><label for="chapterName">CHAPTER / TOPIC</label><input id="chapterName" maxlength="100" placeholder="Chapter name"></div></div><button class="btn secondary full" data-action="add-chapter">Add to today's log</button>${log.chapters.length ? `<div class="divider"></div>${log.chapters.slice(-8).map((c) => `<div class="stat-line"><span>${esc(c.subject)}</span><strong>${esc(c.name)}</strong></div>`).join('')}` : ''}</div>`;
     if (active) startStudyTicker();
@@ -530,6 +553,8 @@
     const action = button.dataset.action;
     if (action === 'navigate') go(button.dataset.page);
     if (action === 'open-task') go(button.dataset.page);
+    if (action === 'complete-onboarding') completeOnboarding();
+    if (action === 'approve-meal-plan') { state.mealPlans = state.mealPlans || {}; state.mealPlans[tomorrowKey] = tomorrowMealPlan().plan; saveState(); renderFood(); showToast('Tomorrow’s meal plan approved.'); }
     if (action === 'save-run') saveRun();
     if (action === 'save-exercise') saveExercise();
     if (action === 'save-meals') saveMeals();
@@ -579,7 +604,7 @@
 
   $('openSettings').addEventListener('click', () => go('settings'));
   loadState();
-  renderPage('today');
+  if (!state.profile.onboarded) renderOnboarding(); else renderPage('today');
   // Schedule default reminders once; Android still asks for permission before showing notifications.
   try {
     if (window.VyroNative && window.VyroNative.setReminders) {
