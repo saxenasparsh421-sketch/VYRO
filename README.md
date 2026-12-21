@@ -19,6 +19,10 @@ Before distributing an APK, configure a Google Cloud project:
 
 The Google account sign-in identifies the profile in this app. This repository build stores profile and activity data locally; it does not claim cloud backup or cross-device sync.
 
+## Visual identity
+
+The app uses the original VYRO artwork for its in-app brand and adaptive Android launcher icon. Home, Training, Diet and Study have distinct muted accent treatments while sharing typography and layout.
+
 ## Daily planning
 
 - Study tracking records one combined daily total, not subject-wise hours.
