@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "784625223631-bpk3qgdlpi28l926uhlv83mhup3e1qh7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.vyro.tracker",
+            "certificate_hash": "345576338804fecc6420b81330e049db14d8fa37"
+          }
+        },
+        {
           "client_id": "784625223631-htnv39n2cjlqtqqcg6rtuq26eldo3na2.apps.googleusercontent.com",
           "client_type": 3
         }
