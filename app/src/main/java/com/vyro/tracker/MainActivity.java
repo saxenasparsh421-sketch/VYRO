@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String appVersion() { return "1.0.0"; }
+        public String appVersion() { return "1.1.0"; }
     }
 
     static void createNotificationChannel(Context context) {
