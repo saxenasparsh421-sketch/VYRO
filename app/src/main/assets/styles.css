@@ -119,10 +119,17 @@ body{font-size:16px;line-height:1.55}
 #page-study{--section-accent:#b8aad8;--section-panel:#302b3d;--section-border:#514766}
 #page-today .hero-card,#page-train .hero-card,#page-study .hero-card{background:linear-gradient(145deg,var(--section-panel),#1e2224 76%);border-color:var(--section-border)}
 #page-food .meal-plan-card{background:linear-gradient(145deg,#302922,#202426 76%);border-color:#554235}
-#page-today .pill,#page-train .pill,#page-food .pill,#page-study .pill{border-color:color-mix(in srgb,var(--section-accent) 28%,var(--line))}
+#page-today .pill{border-color:#506556}
+#page-train .pill{border-color:#48616b}
+#page-food .pill{border-color:#725642}
+#page-study .pill{border-color:#62567a}
 #page-today .btn:not(.secondary):not(.ghost),#page-train .btn:not(.secondary):not(.ghost),#page-food .btn:not(.secondary):not(.ghost),#page-study .btn:not(.secondary):not(.ghost){background:var(--section-accent);border-color:var(--section-accent);color:#17191b}
 #page-today .section-title,#page-train .section-title,#page-food .section-title,#page-study .section-title{color:var(--text)}
-#page-today .metric,#page-train .metric,#page-food .metric,#page-study .metric{border-top:2px solid color-mix(in srgb,var(--section-accent) 48%,transparent)}
+#page-today .metric{border-top:2px solid #779783}
+#page-train .metric{border-top:2px solid #648f9c}
+#page-food .metric{border-top:2px solid #a97856}
+#page-study .metric{border-top:2px solid #8978b1}
+#page-today .eyebrow,#page-train .eyebrow,#page-food .eyebrow,#page-study .eyebrow{color:var(--section-accent)}
 #page-today .progress-ring{background:conic-gradient(var(--section-accent) var(--progress,0%),#3d4448 0)}
 #page-train .plan-day.today-plan{border-color:var(--section-accent);background:var(--section-panel)}
 #page-train .timer-card{border-color:var(--section-border);background:var(--section-panel)}
