@@ -44,3 +44,37 @@ body{font-size:16px;line-height:1.55}
 @media(max-width:360px){.page-heading{font-size:27px}.onboarding h1{font-size:30px}.card{padding:15px}}
 
 .page#page-study .study-subject{display:none}.page#page-study .section-head:has(+ .card.flat .study-subject){display:none}
+
+
+/* VYRO 1.2 visual refinement */
+:root{--accent:#9caf9f;--accent-dark:#18221b;--panel:#202426;--panel2:#272c2f;--line:#394044}
+.btn:not(.secondary):not(.ghost){background:var(--accent);border-color:var(--accent);color:#151a16}
+.progress-ring{background:conic-gradient(var(--accent) var(--progress,0%),#3d4448 0)}
+.task.done .task-mark{background:var(--accent);border-color:var(--accent);color:#151a16}
+.brand-logo{width:48px;height:48px;object-fit:contain;border-radius:10px}
+.brand-logo-large{width:86px;height:86px;object-fit:contain;border-radius:18px;display:block}
+.sign-in-gate{max-width:720px;min-height:100dvh;margin:0 auto;padding:28px 22px 38px;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(ellipse at 50% 5%,rgba(156,175,159,.08),transparent 50%),var(--bg)}
+.sign-in-brand{text-align:center;margin:0 auto 24px}
+.sign-in-logo{width:min(70vw,280px);height:auto;display:block;object-fit:contain;margin:0 auto 16px;border-radius:18px}
+.sign-in-gate h1{text-align:center;font-size:34px;line-height:1.12;letter-spacing:-.045em;margin:5px 0 8px}
+.sign-in-gate>.subheading{text-align:center;max-width:430px;margin:0 auto 22px}
+.sign-in-card{max-width:440px;width:100%;margin:0 auto;padding:20px;background:linear-gradient(145deg,#252a2c,#1d2123);border-color:#434b4e}
+.google-sign-in{margin-top:14px;min-height:52px;font-size:15px}
+.google-g{font-size:19px;font-weight:800;color:#315fbb;background:#fff;border-radius:50%;width:25px;height:25px;display:inline-grid;place-items:center;line-height:1}
+.sign-in-privacy{max-width:410px;text-align:center;margin:18px auto 0}
+.onboarding-brand{align-items:center}
+.onboarding-brand .brand-logo-large{width:66px;height:66px}
+.onboarding-card{max-width:520px;margin-left:auto;margin-right:auto}
+.meal-select-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.meal-select-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.meal-select-field label{font-size:11px;color:var(--muted)}
+.meal-select-field select{width:100%;min-width:0;background:#171a1c;border:1px solid #3b4448;color:var(--text);border-radius:10px;padding:11px 10px;font:inherit;font-size:14px;min-height:46px}
+.meal-photo{width:100%;height:190px;object-fit:cover;border-radius:15px;display:block;margin-bottom:14px;border:1px solid var(--line)}
+.meal-entry-title{font-size:16px;font-weight:650;letter-spacing:-.02em}
+.meal-plan-card{overflow:hidden}
+.meal-plan-row{padding:13px 0;border-bottom:1px solid var(--line)}
+.meal-plan-row:last-child{border-bottom:0}
+.comparison-panel{background:#242a27;border:1px solid #3e4942;border-radius:13px;padding:12px 14px;color:#cdd5ce;font-size:13px;line-height:1.55}
+.comparison-panel strong{color:#eef2ed}
+.study-total{font-size:40px;line-height:1.1;letter-spacing:-.05em;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:380px){.sign-in-gate{padding:24px 15px}.sign-in-gate h1{font-size:30px}.meal-select-grid{grid-template-columns:1fr}.meal-photo{height:165px}}
