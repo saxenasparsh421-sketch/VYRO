@@ -42,3 +42,5 @@ body{font-size:16px;line-height:1.55}
 .onboarding .field{margin-bottom:15px}
 #studySubject,#chapterSubject,label[for="studySubject"],label[for="chapterSubject"]{display:none}
 @media(max-width:360px){.page-heading{font-size:27px}.onboarding h1{font-size:30px}.card{padding:15px}}
+
+.page#page-study .study-subject{display:none}.page#page-study .section-head:has(+ .card.flat .study-subject){display:none}
