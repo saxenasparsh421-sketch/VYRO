@@ -1,18 +1,15 @@
-package com.vyro.tracker;
-
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.OpenableColumns;
+import android.os.CancellationSignal;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -20,9 +17,23 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
-import org.json.JSONArray;
+
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
+
 import org.json.JSONObject;
-import java.util.Calendar;
+
+import java.security.SecureRandom;
+import java.util.concurrent.Executor;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_FILE = 4101;
@@ -30,6 +41,8 @@ public class MainActivity extends Activity {
     private static final String PREFS = "vyro_local_data";
     private WebView webView;
     private ValueCallback<Uri[]> fileChooserCallback;
+    private CredentialManager credentialManager;
+    private final Executor mainExecutor = command -> runOnUiThread(command);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,6 +50,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(0xFF151719);
         getWindow().setNavigationBarColor(0xFF151719);
         createNotificationChannel(this);
+        credentialManager = CredentialManager.create(this);
 
         webView = new WebView(this);
         webView.setBackgroundColor(0xFF151719);
@@ -96,6 +110,81 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
+    }
+
+    private void beginGoogleSignIn() {
+        String serverClientId = getString(R.string.google_server_client_id).trim();
+        if (serverClientId.isEmpty() || serverClientId.startsWith("YOUR_")) {
+            notifyGoogleSignIn("", "", "Google sign-in setup is incomplete. VYRO needs its Google OAuth client ID first.");
+            return;
+        }
+
+        try {
+            byte[] nonceBytes = new byte[32];
+            new SecureRandom().nextBytes(nonceBytes);
+            String nonce = Base64.encodeToString(nonceBytes,
+                    Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+
+            GetSignInWithGoogleOption googleOption =
+                    new GetSignInWithGoogleOption.Builder(serverClientId)
+                            .setNonce(nonce)
+                            .build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                    .addCredentialOption(googleOption)
+                    .build();
+
+            credentialManager.getCredentialAsync(
+                    this,
+                    request,
+                    new CancellationSignal(),
+                    mainExecutor,
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(GetCredentialResponse response) {
+                            handleGoogleCredential(response);
+                        }
+
+                        @Override
+                        public void onError(GetCredentialException error) {
+                            String message = error.getMessage();
+                            notifyGoogleSignIn("", "", message == null || message.trim().isEmpty()
+                                    ? "Google sign-in was cancelled or could not be completed."
+                                    : "Google sign-in failed: " + message);
+                        }
+                    }
+            );
+        } catch (Exception error) {
+            notifyGoogleSignIn("", "", "Could not start Google sign-in. Please try again.");
+        }
+    }
+
+    private void handleGoogleCredential(GetCredentialResponse response) {
+        Credential credential = response.getCredential();
+        if (!(credential instanceof CustomCredential)
+                || !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+            notifyGoogleSignIn("", "", "Google did not return a supported sign-in credential.");
+            return;
+        }
+
+        try {
+            GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(
+                    ((CustomCredential) credential).getData());
+            String email = google.getId();
+            // GoogleIdTokenCredential.getId() is the account email for the standard Google ID token.
+            String name = google.getDisplayName() == null ? "" : google.getDisplayName();
+            notifyGoogleSignIn(name, email, "");
+        } catch (GoogleIdTokenParsingException error) {
+            notifyGoogleSignIn("", "", "Google returned an invalid sign-in response. Please try again.");
+        }
+    }
+
+    private void notifyGoogleSignIn(String name, String email, String error) {
+        if (webView == null) return;
+        String script = "window.onVyroGoogleSignInResult && window.onVyroGoogleSignInResult("
+                + JSONObject.quote(name == null ? "" : name) + ","
+                + JSONObject.quote(email == null ? "" : email) + ","
+                + JSONObject.quote(error == null ? "" : error) + ");";
+        webView.post(() -> webView.evaluateJavascript(script, null));
     }
 
     private void requestNotificationPermission() {
@@ -165,7 +254,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String appVersion() { return "1.1.0"; }
+        public String appVersion() { return "1.2.0"; }
     }
 
     static void createNotificationChannel(Context context) {
