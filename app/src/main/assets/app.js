@@ -148,7 +148,7 @@
     var age = $('setupAge').value.trim();
     var height = $('setupHeight').value.trim(), weight = $('setupWeight').value.trim();
     var studyFocus = $('setupStudy').value.trim();
-    if (!state.profile.googleSignedIn || !/^[^\\s@]+@gmail\\.com$/i.test(email)) { showToast('Sign in with your Gmail account first.'); renderSignInGate(); return; }
+    if (!state.profile.googleSignedIn || !/^[^\s@]+@gmail\.com$/i.test(email)) { showToast('Sign in with your Gmail account first.'); renderSignInGate(); return; }
     if (!name || !age || !height || !weight || !studyFocus) { showToast('Complete name, age, height, weight and study goal.'); return; }
     if (num(age) < 13 || num(age) > 100 || !Number.isInteger(Number(age))) { showToast('Please enter a valid age.'); return; }
     if (num(height) < 100 || num(height) > 230 || num(weight) < 25 || num(weight) > 200) { showToast('Please check the height and weight values.'); return; }
