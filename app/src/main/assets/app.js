@@ -273,9 +273,7 @@
     const log = logToday();
     const draftPlan = tomorrowMealPlan();
     const tomorrowPlan = state.mealPlans && state.mealPlans[tomorrowKey] ? { plan: state.mealPlans[tomorrowKey], reason: 'You reviewed and approved this plan.' } : draftPlan;
-    const yd = new Date(); yd.setDate(yd.getDate() - 1);
-    const ylog = state.days[dateKey(yd)];
-    const comparison = ylog && Object.values(ylog.meals || {}).some(Boolean) ? 'Yesterday you logged: ' + Object.values(ylog.meals).filter(Boolean).join(' · ') + '.' : 'Log yesterday’s meals to enable a useful day-to-day comparison.';
+    const comparison = Object.values(log.meals || {}).some(Boolean) ? 'Today you logged: ' + Object.values(log.meals).filter(Boolean).join(' · ') + '. Tomorrow’s suggestions vary these choices where possible.' : 'Log today’s meals first so tomorrow’s proposal can be compared with what you actually ate.';
     const labels = { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner' };
     const todayRows = Object.keys(labels).map((key) => `<div class="meal-row"><div class="meal-type">${labels[key]}</div><div class="meal-input"><input id="meal-${key}" type="text" maxlength="180" placeholder="What did you eat?" value="${esc(log.meals[key] || '')}"></div></div>`).join('');
     const tomorrowRows = Object.keys(labels).map((key) => `<div class="stat-line"><span>${labels[key]}</span><strong style="text-align:right;font-weight:550">${esc(tomorrowPlan.plan[key])}</strong></div>`).join('');
