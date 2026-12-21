@@ -53,15 +53,24 @@ jobs:
       - name: Install Android platform and build tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Configure Google OAuth client ID
-        env:
-          VYRO_WEB_CLIENT_ID: ${{ vars.VYRO_WEB_CLIENT_ID }}
+      - name: Validate Firebase Google sign-in configuration
         run: |
-          if [ -n "$VYRO_WEB_CLIENT_ID" ]; then
-            python3 -c 'import os,pathlib; p=pathlib.Path("app/src/main/res/values/strings.xml"); p.write_text(p.read_text().replace("YOUR_WEB_CLIENT_ID.apps.googleusercontent.com", os.environ["VYRO_WEB_CLIENT_ID"])); print("Google Web OAuth client ID configured.")'
-          else
-            echo "::warning::VYRO_WEB_CLIENT_ID is not configured; APK will build, but Gmail sign-in stays unavailable until the OAuth client ID is added as a repository variable."
-          fi
+          python3 - <<'PY'
+          import json, pathlib, sys
+          cfg = json.loads(pathlib.Path("app/google-services.json").read_text())
+          app = next((c for c in cfg.get("client", []) if c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.vyro.tracker"), None)
+          if not app:
+              sys.exit("Firebase config has no com.vyro.tracker Android client.")
+          oauth = app.get("oauth_client", [])
+          android = [o for o in oauth if o.get("client_type") == 1]
+          web = [o for o in oauth if o.get("client_type") == 3]
+          expected = "345576338804fecc6420b81330e049db14d8fa37"
+          if not any(o.get("android_info", {}).get("certificate_hash", "").lower() == expected for o in android):
+              sys.exit("Firebase Android OAuth client SHA-1 does not match the pinned CI signing key.")
+          if not web:
+              sys.exit("Firebase config is missing the Web OAuth client required by Credential Manager.")
+          print("Firebase package, Android SHA-1 and Web OAuth client verified.")
+          PY
 
       - name: Validate JavaScript and XML assets
         run: |
