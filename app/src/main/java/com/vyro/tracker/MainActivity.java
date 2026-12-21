@@ -30,7 +30,6 @@ import androidx.credentials.exceptions.GetCredentialException;
 
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 
 import org.json.JSONObject;
 
@@ -175,7 +174,7 @@ public class MainActivity extends Activity {
             // GoogleIdTokenCredential.getId() is the account email for the standard Google ID token.
             String name = google.getDisplayName() == null ? "" : google.getDisplayName();
             notifyGoogleSignIn(name, email, "");
-        } catch (GoogleIdTokenParsingException error) {
+        } catch (Exception error) {
             notifyGoogleSignIn("", "", "Google returned an invalid sign-in response. Please try again.");
         }
     }
