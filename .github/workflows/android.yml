@@ -58,16 +58,9 @@ jobs:
           VYRO_WEB_CLIENT_ID: ${{ vars.VYRO_WEB_CLIENT_ID }}
         run: |
           if [ -n "$VYRO_WEB_CLIENT_ID" ]; then
-            python3 - <<'PY'
-            import os, pathlib
-            p = pathlib.Path("app/src/main/res/values/strings.xml")
-            s = p.read_text()
-            s = s.replace("YOUR_WEB_CLIENT_ID.apps.googleusercontent.com", os.environ["VYRO_WEB_CLIENT_ID"])
-            p.write_text(s)
-            print("Google Web OAuth client ID configured.")
-            PY
+            python3 -c 'import os,pathlib; p=pathlib.Path("app/src/main/res/values/strings.xml"); p.write_text(p.read_text().replace("YOUR_WEB_CLIENT_ID.apps.googleusercontent.com", os.environ["VYRO_WEB_CLIENT_ID"])); print("Google Web OAuth client ID configured.")'
           else
-            echo "::warning::VYRO_WEB_CLIENT_ID is not configured; the APK will build, but Gmail sign-in remains locked until it is added as a repository variable."
+            echo "::warning::VYRO_WEB_CLIENT_ID is not configured; APK will build, but Gmail sign-in stays unavailable until the OAuth client ID is added as a repository variable."
           fi
 
       - name: Validate JavaScript and XML assets
