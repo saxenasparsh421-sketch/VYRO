@@ -78,3 +78,35 @@ body{font-size:16px;line-height:1.55}
 .comparison-panel strong{color:#eef2ed}
 .study-total{font-size:40px;line-height:1.1;letter-spacing:-.05em;font-weight:700;font-variant-numeric:tabular-nums}
 @media(max-width:380px){.sign-in-gate{padding:24px 15px}.sign-in-gate h1{font-size:30px}.meal-select-grid{grid-template-columns:1fr}.meal-photo{height:165px}}
+
+
+/* VYRO 1.3 — refined navigation, profile shortcut and readable hierarchy */
+.profile-avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid #64746a;background:linear-gradient(145deg,#354039,#202723);color:#edf2ee;font:700 18px/1 Inter,Roboto,"Segoe UI",Arial,sans-serif;letter-spacing:0;box-shadow:0 3px 12px rgba(0,0,0,.22)}
+.profile-avatar:active{transform:scale(.96)}
+.bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr));padding-left:14px;padding-right:14px}
+.nav-item{min-height:54px;gap:4px;font-size:12px;font-weight:550;letter-spacing:.01em}
+.nav-item .nav-glyph{font-size:22px}
+.nav-item.active{color:#dce9df}
+.nav-item.active .nav-glyph{color:#a9c2ad}
+.page-heading{font-size:32px;line-height:1.14}
+.section-title{font-size:18px}
+.card{padding:19px}
+.metric-value{font-size:29px}
+.task-copy strong{font-size:15px}
+.task-copy small{font-size:13px}
+.timer-display{font-size:38px;font-weight:680;letter-spacing:-.055em}
+.study-total{font-size:44px}
+.study-total + .hero-copy{font-size:14px;line-height:1.5}
+.page#page-study .timer-card{padding:18px;min-height:112px}
+.page#page-study .timer-card .eyebrow{font-size:11px}
+.page#page-study .btn{min-height:48px;padding-left:19px;padding-right:19px}
+.page#page-settings .page-heading{font-size:30px}
+.page#page-settings .card{padding:20px}
+.page#page-settings .section-title{font-size:17px}
+@media(max-width:380px){
+  .profile-avatar{width:41px;height:41px}
+  .page-heading{font-size:29px}
+  .card{padding:16px}
+  .nav-item{font-size:11px}
+  .timer-display{font-size:34px}
+}
