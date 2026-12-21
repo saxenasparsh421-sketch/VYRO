@@ -18,7 +18,7 @@
 
   const defaultState = () => ({
     version: 1,
-    profile: { name: '', email: '', studyFocus: '', dietPreference: 'vegetarian', heightCm: '', weightKg: '', onboarded: false, strengthCleared: false, reminders: defaultReminders },
+    profile: { name: '', email: '', googleName: '', googleSignedIn: false, studyFocus: '', dietPreference: 'vegetarian', heightCm: '', weightKg: '', onboarded: false, strengthCleared: false, reminders: defaultReminders },
     days: {},
     createdAt: new Date().toISOString()
   });
@@ -58,18 +58,42 @@
     }
   }
 
+  const emptyMeal = () => ({ main: '', dal: '', sabzi: '', extras: '' });
+  const mealKeys = ['breakfast','lunch','snack','dinner'];
+  const mealCategories = ['main','dal','sabzi','extras'];
+  const mealLabels = { main:'Main meal', dal:'Dal / protein', sabzi:'Sabzi', extras:'Sides / extras' };
+  const mealOptions = {
+    main: ['Roti','Rice','Poha','Upma','Besan chilla','Oats','Idli','Dalia','Paratha','Khichdi','Vegetable pulao','Sandwich','Not eaten'],
+    dal: ['Moong dal','Masoor dal','Arhar / toor dal','Chana dal','Urad dal','Rajma','Chole','Paneer','Soy chunks','Curd','Not part of this meal','Not eaten'],
+    sabzi: ['Bhindi','Aloo gobhi','Palak','Lauki','Mixed vegetables','Aloo methi','Beans & carrot','Matar paneer','Not part of this meal','Not eaten'],
+    extras: ['Curd','Salad','Seasonal fruit','Roasted chana','Nuts','Buttermilk','Milk','Not needed','Not eaten']
+  };
+
+  function normalizeMeal(value) {
+    if (typeof value === 'string') return Object.assign(emptyMeal(), value ? { main: value } : {});
+    return Object.assign(emptyMeal(), value && typeof value === 'object' ? value : {});
+  }
+  function mealSummary(value) {
+    const meal = normalizeMeal(value);
+    return mealCategories.filter((key) => meal[key] && !['Not eaten','Not part of this meal','Not needed'].includes(meal[key]))
+      .map((key) => `${mealLabels[key]}: ${meal[key]}`).join(' · ');
+  }
+  function mealSlotCount(meals) { return mealKeys.filter((key) => mealSummary(meals[key])).length; }
+  function previousDayKey() { const date = new Date(); date.setDate(date.getDate() - 1); return dateKey(date); }
+
   function ensureLog(key) {
     if (!state.days[key]) {
       state.days[key] = {
         date: key, runKm: '', runMinutes: '', workoutStatus: 'Not planned', sleepHours: '',
         waterGlasses: '', weightKg: '', energy: 'Normal', symptoms: '', note: '',
-        meals: { breakfast: '', lunch: '', snack: '', dinner: '' },
+        meals: { breakfast: emptyMeal(), lunch: emptyMeal(), snack: emptyMeal(), dinner: emptyMeal() },
         studyMinutes: { Biology: 0, Chemistry: 0, Physics: 0 },
         chapters: [], workoutEntries: [], done: {}, stravaImage: '', stravaLabel: '', createdAt: new Date().toISOString()
       };
     }
     const log = state.days[key];
-    if (!log.meals) log.meals = { breakfast: '', lunch: '', snack: '', dinner: '' };
+    if (!log.meals) log.meals = {};
+    mealKeys.forEach((mealKey) => { log.meals[mealKey] = normalizeMeal(log.meals[mealKey]); });
     if (!log.studyMinutes) log.studyMinutes = { Biology: 0, Chemistry: 0, Physics: 0 };
     if (!log.done) log.done = {};
     if (!Array.isArray(log.chapters)) log.chapters = [];
@@ -86,7 +110,7 @@
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const prettyDate = (date = new Date()) => date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
   const formatHours = (minutes) => minutes ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : '0h';
-  const totalStudy = (log) => subjects.reduce((sum, subject) => sum + num(log.studyMinutes[subject]), 0);
+  const totalStudy = (log) => Math.max(num(log.totalStudyMinutes), subjects.reduce((sum, subject) => sum + num((log.studyMinutes || {})[subject]), 0));
 
   function showToast(message) {
     const toast = $('toast');
@@ -97,10 +121,18 @@
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2300);
   }
 
+  function renderSignInGate(message) {
+    $('signInGate').classList.remove('hidden');
+    $('onboarding').classList.add('hidden');
+    document.querySelector('.app-shell').classList.add('hidden');
+    if (message) $('signInMessage').textContent = message;
+  }
+
   function renderOnboarding() {
+    $('signInGate').classList.add('hidden');
     $('onboarding').classList.remove('hidden');
     document.querySelector('.app-shell').classList.add('hidden');
-    $('setupName').value = state.profile.name || '';
+    $('setupName').value = state.profile.name || state.profile.googleName || '';
     $('setupEmail').value = state.profile.email || '';
     $('setupHeight').value = state.profile.heightCm || '';
     $('setupWeight').value = state.profile.weightKg || '';
@@ -109,16 +141,18 @@
   }
 
   function completeOnboarding() {
-    var name = $('setupName').value.trim(), email = $('setupEmail').value.trim();
+    var name = $('setupName').value.trim();
+    var email = state.profile.email || '';
     var height = $('setupHeight').value.trim(), weight = $('setupWeight').value.trim();
     var studyFocus = $('setupStudy').value.trim();
+    if (!state.profile.googleSignedIn || !/^[^\\s@]+@gmail\\.com$/i.test(email)) { showToast('Sign in with your Gmail account first.'); renderSignInGate(); return; }
     if (!name || !height || !weight || !studyFocus) { showToast('Complete name, height, weight and study goal.'); return; }
-    if (email && !/^[^\\s@]+@gmail\\.com$/i.test(email)) { showToast('Enter a valid Gmail address, or leave it blank.'); return; }
     if (num(height) < 100 || num(height) > 230 || num(weight) < 25 || num(weight) > 200) { showToast('Please check the height and weight values.'); return; }
-    Object.assign(state.profile, { name:name, email:email, heightCm:height, weightKg:weight, studyFocus:studyFocus, dietPreference:$('setupDiet').value, onboarded:true });
+    Object.assign(state.profile, { name, email, heightCm:height, weightKg:weight, studyFocus, dietPreference:$('setupDiet').value, onboarded:true });
     saveState(); $('onboarding').classList.add('hidden'); document.querySelector('.app-shell').classList.remove('hidden');
     renderPage('today'); showToast('Your VYRO profile is ready.');
   }
+
   function go(page) {
     activePage = page;
     document.querySelectorAll('.page').forEach((node) => node.classList.toggle('active', node.id === `page-${page}`));
@@ -158,7 +192,7 @@
     const progress = Math.round((completed / tasks.length) * 100);
     const runValue = log.runKm !== '' ? `${esc(log.runKm)} <span class="metric-unit">km</span>` : '—';
     const studyValue = totalStudy(log) ? formatHours(totalStudy(log)) : '—';
-    const mealCount = Object.values(log.meals).filter((v) => String(v).trim()).length;
+    const mealCount = mealSlotCount(log.meals);
     const schedule = trainingSchedule();
     const noteLine = log.note ? esc(log.note) : 'Add one note about how today went.';
 
@@ -239,75 +273,118 @@
     if (toggle) toggle.checked = !!state.profile.strengthCleared;
   }
 
-  const mealTemplates = [
-    { breakfast: 'Vegetable poha with curd and a seasonal fruit', lunch: 'Dal, rice, seasonal vegetable and salad', snack: 'Roasted chana with fruit or plain yoghurt', dinner: 'Paneer or soy curry, roti and vegetables' },
-    { breakfast: 'Besan chilla, curd and fruit', lunch: 'Rajma-chawal with salad', snack: 'Milk or lassi with a handful of nuts', dinner: 'Vegetable khichdi, curd and seasonal salad' },
-    { breakfast: 'Oats cooked in milk with banana and nuts', lunch: 'Chole, roti and seasonal vegetables', snack: 'Peanuts or roasted makhana with fruit', dinner: 'Dal, roti, mixed vegetables and curd' }
-  ];
+  function nextMealChoice(current, category) {
+    if (!current || ['Not eaten','Not part of this meal','Not needed'].includes(current)) return '';
+    const options = mealOptions[category].filter((item) => !['Not eaten','Not part of this meal','Not needed'].includes(item));
+    const index = options.indexOf(current);
+    return index < 0 ? '' : options[(index + 1) % options.length];
+  }
 
   function tomorrowMealPlan() {
     const today = logToday();
-    const note = `${today.note || ''} ${today.symptoms || ''}`.toLowerCase();
-    const index = (new Date().getDay() + 1) % mealTemplates.length;
-    const plan = Object.assign({}, mealTemplates[index]);
-    let reason = 'A varied vegetarian template; adjust portions to appetite and what is available at home.';
-    const eaten = Object.values(today.meals || {}).join(' ').toLowerCase();
-    if (eaten.includes('dal')) { plan.lunch = 'Rajma or chole, rice/roti and seasonal vegetables'; reason = 'Today already included dal, so tomorrow offers a different pulse option.'; }
-    if (eaten.includes('paneer')) { plan.dinner = 'Soy chunks or mixed dal with roti and vegetables'; reason = 'You logged paneer today, so tomorrow suggests another vegetarian protein option.'; }
-    if (eaten.includes('poha')) { plan.breakfast = 'Besan chilla, curd and a seasonal fruit'; reason = 'You had poha today, so tomorrow’s breakfast is varied.'; }
-    if (note.includes('no paneer') || note.includes('paneer nahi')) {
-      plan.dinner = 'Soy chunks or dal with roti and seasonal vegetables';
-      reason = 'You noted paneer may not be available, so tomorrow uses a different protein-rich option.';
-    } else if (note.includes('no milk') || note.includes('dairy nahi')) {
-      plan.breakfast = 'Vegetable poha with peanuts and a seasonal fruit';
-      plan.snack = 'Roasted chana with fruit';
-      reason = 'You mentioned avoiding dairy; these meal ideas use non-dairy alternatives.';
-    } else if (note.includes('busy') || note.includes('late') || note.includes('school')) {
-      plan.snack = 'Banana and roasted chana; keep it easy to carry';
-      reason = 'You mentioned a busy day, so one snack is easy to carry.';
+    if (mealSlotCount(today.meals) === 0) return null;
+    const plan = {};
+    mealKeys.forEach((mealKey) => {
+      const actual = normalizeMeal(today.meals[mealKey]);
+      plan[mealKey] = {};
+      mealCategories.forEach((category) => { plan[mealKey][category] = nextMealChoice(actual[category], category); });
+    });
+    return { plan, reason: 'Built from the meals you logged today. Logged choices are varied for tomorrow; anything not logged is left blank for you to choose.' };
+  }
+
+  function mealSelectHtml(target, mealKey, category, value) {
+    const options = mealOptions[category];
+    return `<div class="meal-select-field"><label for="${target}-${mealKey}-${category}">${mealLabels[category]}</label>
+      <select id="${target}-${mealKey}-${category}"><option value="">Choose...</option>${options.map((option) => `<option value="${esc(option)}" ${value === option ? 'selected' : ''}>${esc(option)}</option>`).join('')}</select></div>`;
+  }
+
+  function mealRowsHtml(target, meals) {
+    const labels = { breakfast:'Breakfast', lunch:'Lunch', snack:'Snack', dinner:'Dinner' };
+    return mealKeys.map((mealKey) => {
+      const meal = normalizeMeal(meals && meals[mealKey]);
+      return `<div class="meal-plan-row"><div class="meal-entry-title">${labels[mealKey]}</div>
+        <div class="meal-select-grid">${mealCategories.map((category) => mealSelectHtml(target, mealKey, category, meal[category])).join('')}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function readMealRows(target) {
+    const meals = {};
+    mealKeys.forEach((mealKey) => {
+      meals[mealKey] = {};
+      mealCategories.forEach((category) => {
+        const field = document.getElementById(`${target}-${mealKey}-${category}`);
+        meals[mealKey][category] = field ? field.value : '';
+      });
+    });
+    return meals;
+  }
+
+  function compareWithYesterday() {
+    const yesterday = state.days[previousDayKey()];
+    const today = logToday();
+    if (!yesterday || mealSlotCount(yesterday.meals || {}) === 0) {
+      return 'Yesterday’s food log is not available yet. VYRO will start showing day-to-day meal comparisons once both days have entries.';
     }
-    return { plan, reason };
+    const changes = [];
+    mealKeys.forEach((key) => {
+      const before = mealSummary(yesterday.meals && yesterday.meals[key]);
+      const now = mealSummary(today.meals && today.meals[key]);
+      if (before && now) {
+        changes.push(before === now ? `${key}: similar choices` : `${key}: changed from ${before} to ${now}`);
+      }
+    });
+    return changes.length ? changes.join(' · ') : 'Add today’s meals to compare them with yesterday.';
   }
 
   function renderFood() {
     const log = logToday();
-    const draftPlan = tomorrowMealPlan();
-    const tomorrowPlan = state.mealPlans && state.mealPlans[tomorrowKey] ? { plan: state.mealPlans[tomorrowKey], reason: 'You reviewed and approved this plan.' } : draftPlan;
-    const comparison = Object.values(log.meals || {}).some(Boolean) ? 'Today you logged: ' + Object.values(log.meals).filter(Boolean).join(' · ') + '. Tomorrow’s suggestions vary these choices where possible.' : 'Log today’s meals first so tomorrow’s proposal can be compared with what you actually ate.';
-    const labels = { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner' };
-    const todayRows = Object.keys(labels).map((key) => `<div class="meal-row"><div class="meal-type">${labels[key]}</div><div class="meal-input"><input id="meal-${key}" type="text" maxlength="180" placeholder="What did you eat?" value="${esc(log.meals[key] || '')}"></div></div>`).join('');
-    const tomorrowRows = Object.keys(labels).map((key) => `<div class="stat-line"><span>${labels[key]}</span><strong style="text-align:right;font-weight:550">${esc(tomorrowPlan.plan[key])}</strong></div>`).join('');
+    const approved = state.mealPlans && state.mealPlans[tomorrowKey] ? state.mealPlans[tomorrowKey] : null;
+    const draft = approved ? { plan: approved, reason: 'You reviewed and approved this plan.' } : tomorrowMealPlan();
+    const todayCount = mealSlotCount(log.meals);
+    const todayMeals = mealRowsHtml('todayMeal', log.meals);
+    const tomorrowMeals = draft ? mealRowsHtml('tomorrowMeal', draft.plan) : '';
+    const comparison = compareWithYesterday();
     $('page-food').innerHTML = `
-      <div class="eyebrow">VEGETARIAN NUTRITION</div><div class="page-heading">Eat well. Keep it simple.</div><p class="subheading">A practical meal structure, adjusted from your notes and food availability.</p>
-      <div class="notice" style="margin-top:16px"><strong>No restrictive targets.</strong> VYRO does not calculate weight-loss calories or bodybuilding macros. Use regular meals and comfortable portions while you are still growing.</div>
-      <div class="section-head"><div class="section-title">What did you eat today?</div><span class="pill">Food diary</span></div>
-      <div class="card">${todayRows}<button class="btn full" data-action="save-meals" style="margin-top:14px">Save today's meals</button></div>
-      <div class="section-head"><div class="section-title">Tomorrow’s meal proposal</div><span class="pill">Review first</span></div>
-      <div class="card flat">${tomorrowRows}<div class="small-note" style="margin-top:10px">${esc(tomorrowPlan.reason)} ${esc(comparison)}</div><button class="btn full" style="margin-top:12px" data-action="approve-meal-plan">Approve tomorrow’s plan</button></div>
-      <div class="section-head"><div class="section-title">Simple nutrition checklist</div></div>
-      <div class="card flat"><div class="stat-line"><span>Include a protein source</span><strong>Dal · chana · rajma · paneer · soy</strong></div><div class="stat-line"><span>Include variety</span><strong>Fruit · vegetables · grains</strong></div><div class="stat-line"><span>Hydration</span><strong>Drink regularly through the day</strong></div><div class="stat-line"><span>Consistency</span><strong>Do not skip meals to compensate</strong></div></div>`;
+      <div class="eyebrow">VEGETARIAN NUTRITION</div><div class="page-heading">Your food, your choices.</div>
+      <p class="subheading">Choose what you actually ate. VYRO uses those entries—not a random menu—to prepare tomorrow’s suggestion.</p>
+      <div class="notice" style="margin-top:16px"><strong>Balanced and practical.</strong> No calorie restriction or aggressive body-composition targets. Choose regular meals that fit your home food and appetite.</div>
+      <div class="section-head"><div class="section-title">Today’s diet</div><span class="pill">${todayCount} of 4 meals logged</span></div>
+      <div class="card">${todayMeals}<button class="btn full" data-action="save-meals" style="margin-top:14px">Save today’s diet</button></div>
+      <div class="section-head"><div class="section-title">Compared with yesterday</div></div>
+      <div class="comparison-panel">${esc(comparison)}</div>
+      <div class="section-head"><div class="section-title">Tomorrow’s food chart</div><span class="pill">${approved ? 'Approved' : 'Review first'}</span></div>
+      <div class="card meal-plan-card">
+        <img class="meal-photo" src="food_thali.webp" alt="Home-style vegetarian thali with dal, roti, rice, sabzi and curd">
+        ${draft ? `<p class="small-note">${esc(draft.reason)}</p>${tomorrowMeals}
+          <button class="btn full" data-action="approve-meal-plan" style="margin-top:14px">${approved ? 'Update tomorrow’s plan' : 'Confirm tomorrow’s plan'}</button>`
+          : '<div class="empty">No suggestions yet. Save at least one meal in today’s diet first. VYRO will then build tomorrow’s choices from your actual entries.</div>'}
+      </div>
+      <div class="section-head"><div class="section-title">Simple nutrition reminders</div></div>
+      <div class="card flat"><div class="stat-line"><span>Protein variety</span><strong>Dal · chana · rajma · paneer · soy</strong></div><div class="stat-line"><span>Vegetables and fruit</span><strong>Use what is seasonal and available</strong></div><div class="stat-line"><span>Hydration</span><strong>Drink regularly through the day</strong></div></div>`;
   }
 
   function renderStudy() {
     const log = logToday();
     const total = totalStudy(log);
+    const yesterday = state.days[previousDayKey()];
+    const previousTotal = yesterday ? totalStudy(yesterday) : 0;
+    const difference = total - previousTotal;
     const active = state.activeStudy && state.activeStudy.startedAt ? state.activeStudy : null;
     const elapsed = active ? Math.max(0, Math.floor((Date.now() - active.startedAt) / 1000)) : 0;
-    const focus = subjects.map((subject) => {
-      const minutes = num(log.studyMinutes[subject]);
-      const width = total ? Math.round((minutes / total) * 100) : 0;
-      return `<div class="study-subject"><div><strong>${subject}</strong><small>${formatHours(minutes)} logged</small><div class="bar" style="width:min(170px,48vw)"><span style="width:${width}%"></span></div></div><span class="pill">${minutes} min</span></div>`;
-    }).join('');
     $('page-study').innerHTML = `
-      <div class="eyebrow">NEET PREPARATION</div><div class="page-heading">Protect your focus.</div><p class="subheading">Record real sessions, not just planned hours.</p>
-      <div class="card hero-card" style="margin-top:16px"><div class="eyebrow">TODAY'S FOCUS TIME</div><div class="hero-title" style="font-size:34px">${formatHours(total)}</div><div class="hero-copy">${esc(state.profile.studyFocus || 'Your study goal')}</div><div class="hero-bottom"><div class="hero-bottom-text"><strong>All study sessions combined</strong><span>Take breaks and protect sleep.</span></div><span class="pill">NEET 2027</span></div></div>
-      <div class="section-head"><div class="section-title">Study timer</div><span class="pill">Focus session</span></div>
-      <div class="card"><div class="field-grid"><div class="field"><label for="studySubject">SUBJECT</label><select id="studySubject">${subjects.map((s) => `<option ${active && active.subject === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div><div class="field"><label for="studyChapter">CHAPTER / TOPIC</label><input id="studyChapter" maxlength="90" placeholder="e.g. Cell: The Unit of Life" value="${active ? esc(active.chapter || '') : ''}"></div></div>
-        <div class="timer-card"><div><div class="eyebrow">${active ? `STUDY SESSION RUNNING` : 'READY WHEN YOU ARE'}</div><div class="timer-display" id="studyDisplay">${pad(Math.floor(elapsed / 3600))}:${pad(Math.floor((elapsed % 3600) / 60))}:${pad(elapsed % 60)}</div></div><div class="button-row">${active ? '<button class="btn" data-action="study-stop">Finish</button>' : '<button class="btn" data-action="study-start">Start</button>'}</div></div>
-        <div class="small-note" style="margin-top:10px">The timer records elapsed minutes when you finish. Sessions longer than 12 hours are capped to prevent accidental background logging.</div></div>
-      <div class="section-head"><div class="section-title">Total study time</div></div><div class="card flat"><div class="stat-line"><span>Today</span><strong>${formatHours(total)}</strong></div></div>
-      <div class="section-head"><div class="section-title">Add a completed chapter</div></div>
-      <div class="card"><div class="field-grid"><div class="field"><label for="chapterSubject">SUBJECT</label><select id="chapterSubject">${subjects.map((s) => `<option>${s}</option>`).join('')}</select></div><div class="field"><label for="chapterName">CHAPTER / TOPIC</label><input id="chapterName" maxlength="100" placeholder="Chapter name"></div></div><button class="btn secondary full" data-action="add-chapter">Add to today's log</button>${log.chapters.length ? `<div class="divider"></div>${log.chapters.slice(-8).map((c) => `<div class="stat-line"><span>${esc(c.subject)}</span><strong>${esc(c.name)}</strong></div>`).join('')}` : ''}</div>`;
+      <div class="eyebrow">STUDY ROUTINE</div><div class="page-heading">Protect your focus.</div><p class="subheading">One combined total for all your study sessions. No subject-wise tracking.</p>
+      <div class="card hero-card" style="margin-top:16px">
+        <div class="eyebrow">TODAY’S TOTAL STUDY TIME</div><div class="study-total">${formatHours(total)}</div>
+        <div class="hero-copy">${esc(state.profile.studyFocus || 'Your study goal')}</div>
+        <div class="hero-bottom"><div class="hero-bottom-text"><strong>${previousTotal ? (difference >= 0 ? `+${formatHours(difference)}` : `−${formatHours(Math.abs(difference))}`) + ' vs yesterday' : 'Your first day of tracking'}</strong><span>Compare consistency, not just the clock.</span></div><span class="pill">Daily total</span></div>
+      </div>
+      <div class="section-head"><div class="section-title">Focus timer</div><span class="pill">All subjects combined</span></div>
+      <div class="card"><div class="timer-card"><div><div class="eyebrow">${active ? 'STUDY SESSION RUNNING' : 'READY WHEN YOU ARE'}</div><div class="timer-display" id="studyDisplay">${pad(Math.floor(elapsed / 3600))}:${pad(Math.floor((elapsed % 3600) / 60))}:${pad(elapsed % 60)}</div></div><div class="button-row">${active ? '<button class="btn" data-action="study-stop">Finish session</button>' : '<button class="btn" data-action="study-start">Start session</button>'}</div></div>
+        <div class="small-note" style="margin-top:12px">Start when you begin studying and finish when you take a proper break. Short breaks are not counted as study time.</div>
+      </div>
+      <div class="section-head"><div class="section-title">Yesterday vs today</div></div>
+      <div class="card flat"><div class="stat-line"><span>Yesterday</span><strong>${previousTotal ? esc(formatHours(previousTotal)) : 'No entry yet'}</strong></div><div class="stat-line"><span>Today</span><strong>${esc(formatHours(total))}</strong></div><div class="stat-line"><span>Difference</span><strong>${previousTotal ? (difference >= 0 ? '+' : '−') + esc(formatHours(Math.abs(difference))) : 'Build a baseline'}</strong></div></div>`;
     if (active) startStudyTicker();
   }
 
@@ -395,12 +472,11 @@
 
   function saveMeals() {
     const log = logToday();
-    ['breakfast','lunch','snack','dinner'].forEach((key) => {
-      const field = $(`meal-${key}`);
-      if (field) log.meals[key] = field.value.trim();
-    });
-    log.done.food = Object.values(log.meals).some((v) => String(v).trim());
-    saveState(); renderFood(); showToast("Today's meals saved.");
+    const meals = readMealRows('todayMeal');
+    log.meals = meals;
+    log.done.food = mealSlotCount(meals) > 0;
+    if (state.mealPlans) delete state.mealPlans[tomorrowKey];
+    saveState(); renderFood(); showToast("Today's diet saved. Tomorrow's proposal has been refreshed.");
   }
 
   function saveJournal() {
@@ -477,10 +553,9 @@
   }
 
   function startStudy() {
-    const subject = $('studySubject').value;
-    const chapter = $('studyChapter').value.trim();
-    state.activeStudy = { subject, chapter, startedAt: Date.now(), date: todayKey };
-    saveState(); renderStudy(); showToast(`${subject} focus session started.`);
+    if (state.activeStudy && state.activeStudy.startedAt) { showToast('A study timer is already running.'); return; }
+    state.activeStudy = { startedAt: Date.now(), date: todayKey };
+    saveState(); renderStudy(); showToast('Study timer started.');
   }
 
   function stopStudy() {
@@ -490,7 +565,6 @@
     const log = ensureLog(active.date || todayKey);
     log.totalStudyMinutes = num(log.totalStudyMinutes) + elapsedMinutes;
     log.done.study = true;
-    if (active.chapter) log.chapters.push({ name: active.chapter });
     delete state.activeStudy; saveState(); clearInterval(studyTicker); renderStudy(); showToast(`${elapsedMinutes} min added to total study time.`);
   }
 
@@ -548,6 +622,30 @@
     const log = logToday(); log.done[id] = !log.done[id]; saveState(); renderToday();
   }
 
+  window.onVyroGoogleSignInResult = function (name, email, error) {
+    if (error) { showToast(error); $('signInMessage').textContent = error; return; }
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!/^[^\\s@]+@gmail\\.com$/.test(cleanEmail)) {
+      showToast('Please select a personal Gmail account.');
+      $('signInMessage').textContent = 'Use a personal @gmail.com account to continue.';
+      return;
+    }
+    state.profile.googleSignedIn = true;
+    state.profile.googleName = String(name || '').trim();
+    state.profile.email = cleanEmail;
+    if (!state.profile.name) state.profile.name = state.profile.googleName;
+    saveState();
+    if (state.profile.onboarded) {
+      $('signInGate').classList.add('hidden');
+      document.querySelector('.app-shell').classList.remove('hidden');
+      renderPage('today');
+      showToast('Gmail linked to VYRO.');
+    } else {
+      renderOnboarding();
+      showToast('Gmail verified. Complete your profile.');
+    }
+  };
+
   document.addEventListener('click', (event) => {
     const nav = event.target.closest('[data-page]');
     if (nav && nav.classList.contains('nav-item')) { go(nav.dataset.page); return; }
@@ -557,7 +655,8 @@
     if (action === 'navigate') go(button.dataset.page);
     if (action === 'open-task') go(button.dataset.page);
     if (action === 'complete-onboarding') completeOnboarding();
-    if (action === 'approve-meal-plan') { const meals = Object.values(logToday().meals || {}); if (meals.some((meal) => !String(meal).trim())) { showToast('First log breakfast, lunch, snack and dinner for today.'); return; } state.mealPlans = state.mealPlans || {}; state.mealPlans[tomorrowKey] = tomorrowMealPlan().plan; saveState(); renderFood(); showToast('Tomorrow’s meal plan approved.'); }
+    if (action === 'google-sign-in') { if (window.VyroNative && window.VyroNative.beginGoogleSignIn) window.VyroNative.beginGoogleSignIn(); else showToast('Google sign-in is available in the Android app.'); }
+    if (action === 'approve-meal-plan') { const meals = readMealRows('tomorrowMeal'); if (mealKeys.some((key) => !mealCategories.some((category) => String(meals[key][category] || '').trim()))) { showToast('Choose at least one option for each meal before confirming.'); return; } state.mealPlans = state.mealPlans || {}; state.mealPlans[tomorrowKey] = meals; saveState(); renderFood(); showToast('Tomorrow’s meal chart approved.'); }
     if (action === 'save-run') saveRun();
     if (action === 'save-exercise') saveExercise();
     if (action === 'save-meals') saveMeals();
@@ -607,7 +706,9 @@
 
   $('openSettings').addEventListener('click', () => go('settings'));
   loadState();
-  if (!state.profile.onboarded) renderOnboarding(); else renderPage('today');
+  if (!state.profile.googleSignedIn) renderSignInGate();
+  else if (!state.profile.onboarded) renderOnboarding();
+  else { $('signInGate').classList.add('hidden'); $('onboarding').classList.add('hidden'); document.querySelector('.app-shell').classList.remove('hidden'); renderPage('today'); }
   // Schedule default reminders once; Android still asks for permission before showing notifications.
   try {
     if (window.VyroNative && window.VyroNative.setReminders) {
