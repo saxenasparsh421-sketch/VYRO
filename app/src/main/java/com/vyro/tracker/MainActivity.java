@@ -11,7 +11,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
-import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -28,7 +27,7 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
 
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
@@ -37,7 +36,6 @@ import com.google.firebase.auth.GoogleAuthProvider;
 
 import org.json.JSONObject;
 
-import java.security.SecureRandom;
 import java.util.concurrent.Executor;
 
 public class MainActivity extends Activity {
@@ -120,24 +118,22 @@ public class MainActivity extends Activity {
     }
 
     private void beginGoogleSignIn() {
-        String serverClientId = getString(R.string.google_server_client_id).trim();
-        if (serverClientId.isEmpty() || serverClientId.startsWith("YOUR_")) {
-            notifyGoogleSignIn("", "", "Google sign-in setup is incomplete. VYRO needs its Google OAuth client ID first.");
-            return;
-        }
-
         try {
-            byte[] nonceBytes = new byte[32];
-            new SecureRandom().nextBytes(nonceBytes);
-            String nonce = Base64.encodeToString(nonceBytes,
-                    Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+            // Use the Web OAuth client generated from google-services.json.
+            String serverClientId = getString(R.string.default_web_client_id).trim();
+            if (serverClientId.isEmpty()) {
+                notifyGoogleSignIn("", "", "Google sign-in configuration is missing. Please rebuild the app with the latest Firebase config.");
+                return;
+            }
 
-            GetSignInWithGoogleOption googleOption =
-                    new GetSignInWithGoogleOption.Builder(serverClientId)
-                            .setNonce(nonce)
-                            .build();
+            GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId(serverClientId)
+                    .setAutoSelectEnabled(false)
+                    .build();
+
             GetCredentialRequest request = new GetCredentialRequest.Builder()
-                    .addCredentialOption(googleOption)
+                    .addCredentialOption(googleIdOption)
                     .build();
 
             credentialManager.getCredentialAsync(
@@ -153,15 +149,19 @@ public class MainActivity extends Activity {
 
                         @Override
                         public void onError(GetCredentialException error) {
+                            String type = error.getClass().getSimpleName();
                             String message = error.getMessage();
-                            notifyGoogleSignIn("", "", message == null || message.trim().isEmpty()
-                                    ? "Google sign-in was cancelled or could not be completed."
-                                    : "Google sign-in failed: " + message);
+                            String detail = message == null || message.trim().isEmpty()
+                                    ? type
+                                    : type + ": " + message;
+                            notifyGoogleSignIn("", "", "Google account selection could not finish. " + detail);
                         }
                     }
             );
         } catch (Exception error) {
-            notifyGoogleSignIn("", "", "Could not start Google sign-in. Please try again.");
+            String message = error.getMessage();
+            notifyGoogleSignIn("", "", "Could not start Google sign-in."
+                    + (message == null ? "" : " " + message));
         }
     }
 
@@ -276,7 +276,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String appVersion() { return "1.3.0"; }
+        public String appVersion() { return "1.3.3"; }
     }
 
     static void createNotificationChannel(Context context) {
