@@ -30,6 +30,10 @@ import androidx.credentials.exceptions.GetCredentialException;
 
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
 
 import org.json.JSONObject;
 
@@ -43,6 +47,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileChooserCallback;
     private CredentialManager credentialManager;
+    private FirebaseAuth firebaseAuth;
     private final Executor mainExecutor = command -> runOnUiThread(command);
 
     @Override
@@ -52,6 +57,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(0xFF151719);
         createNotificationChannel(this);
         credentialManager = CredentialManager.create(this);
+        firebaseAuth = FirebaseAuth.getInstance();
 
         webView = new WebView(this);
         webView.setBackgroundColor(0xFF151719);
@@ -170,10 +176,20 @@ public class MainActivity extends Activity {
         try {
             GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(
                     ((CustomCredential) credential).getData());
-            String email = google.getEmail();
-            // GoogleIdTokenCredential.getId() is the account email for the standard Google ID token.
-            String name = google.getDisplayName() == null ? "" : google.getDisplayName();
-            notifyGoogleSignIn(name, email, "");
+            String idToken = google.getIdToken();
+            AuthCredential firebaseCredential = GoogleAuthProvider.getCredential(idToken, null);
+            String displayName = google.getDisplayName() == null ? "" : google.getDisplayName();
+            firebaseAuth.signInWithCredential(firebaseCredential)
+                    .addOnCompleteListener(this, task -> {
+                        if (task.isSuccessful() && task.getResult() != null) {
+                            FirebaseUser user = task.getResult().getUser();
+                            String email = user == null || user.getEmail() == null ? google.getEmail() : user.getEmail();
+                            String name = user == null || user.getDisplayName() == null ? displayName : user.getDisplayName();
+                            notifyGoogleSignIn(name, email, "");
+                        } else {
+                            notifyGoogleSignIn("", "", "Firebase sign-in failed. Please check the Firebase configuration and try again.");
+                        }
+                    });
         } catch (Exception error) {
             notifyGoogleSignIn("", "", "Google returned an invalid sign-in response. Please try again.");
         }
