@@ -157,6 +157,14 @@
     renderPage('today'); showToast('Your VYRO profile is ready.');
   }
 
+  function updateProfileAvatar() {
+    const target = $('profileInitial');
+    if (!target) return;
+    const name = String(state.profile && state.profile.name || state.profile && state.profile.googleName || 'VYRO').trim();
+    target.textContent = (Array.from(name)[0] || 'V').toLocaleUpperCase();
+    $('openSettings').setAttribute('aria-label', name ? `Open ${name}'s profile and settings` : 'Open profile and settings');
+  }
+
   function go(page) {
     activePage = page;
     document.querySelectorAll('.page').forEach((node) => node.classList.toggle('active', node.id === `page-${page}`));
@@ -184,7 +192,7 @@
     return [
       { id: 'movement', title: plan[0], detail: strengthPending ? 'Assessment first; no strength session yet' : plan[1], page: 'train', icon: '↗' },
       { id: 'food', title: 'Balanced meals', detail: 'Log what you actually eat', page: 'food', icon: '◌' },
-      { id: 'study', title: 'NEET study block', detail: 'Biology · Chemistry · Physics', page: 'study', icon: '▤' },
+      { id: 'study', title: 'Study session', detail: 'Track total focused study time', page: 'study', icon: '▤' },
       { id: 'review', title: 'Evening check-out', detail: 'Sleep, energy and one useful note', page: 'journal', icon: '☷' }
     ];
   }
@@ -377,15 +385,15 @@
     const active = state.activeStudy && state.activeStudy.startedAt ? state.activeStudy : null;
     const elapsed = active ? Math.max(0, Math.floor((Date.now() - active.startedAt) / 1000)) : 0;
     $('page-study').innerHTML = `
-      <div class="eyebrow">STUDY ROUTINE</div><div class="page-heading">Protect your focus.</div><p class="subheading">One combined total for all your study sessions. No subject-wise tracking.</p>
+      <div class="eyebrow">STUDY ROUTINE</div><div class="page-heading">Focus. Then flow.</div><p class="subheading">One timer for every subject. No chapter names, no subject selection—just your total focused time.</p>
       <div class="card hero-card" style="margin-top:16px">
         <div class="eyebrow">TODAY’S TOTAL STUDY TIME</div><div class="study-total">${formatHours(total)}</div>
         <div class="hero-copy">${esc(state.profile.studyFocus || 'Your study goal')}</div>
         <div class="hero-bottom"><div class="hero-bottom-text"><strong>${previousTotal ? (difference >= 0 ? `+${formatHours(difference)}` : `−${formatHours(Math.abs(difference))}`) + ' vs yesterday' : 'Your first day of tracking'}</strong><span>Compare consistency, not just the clock.</span></div><span class="pill">Daily total</span></div>
       </div>
-      <div class="section-head"><div class="section-title">Focus timer</div><span class="pill">All subjects combined</span></div>
+      <div class="section-head"><div class="section-title">Study session</div><span class="pill">All subjects combined</span></div>
       <div class="card"><div class="timer-card"><div><div class="eyebrow">${active ? 'STUDY SESSION RUNNING' : 'READY WHEN YOU ARE'}</div><div class="timer-display" id="studyDisplay">${pad(Math.floor(elapsed / 3600))}:${pad(Math.floor((elapsed % 3600) / 60))}:${pad(elapsed % 60)}</div></div><div class="button-row">${active ? '<button class="btn" data-action="study-stop">Finish session</button>' : '<button class="btn" data-action="study-start">Start session</button>'}</div></div>
-        <div class="small-note" style="margin-top:12px">Start when you begin studying and finish when you take a proper break. Short breaks are not counted as study time.</div>
+        <div class="small-note" style="margin-top:12px">Tap Start when you begin. Tap Finish when you stop. Breaks stay outside the study total. You can pause tracking by finishing a session and start a fresh one later.</div>
       </div>
       <div class="section-head"><div class="section-title">Yesterday vs today</div></div>
       <div class="card flat"><div class="stat-line"><span>Yesterday</span><strong>${previousTotal ? esc(formatHours(previousTotal)) : 'No entry yet'}</strong></div><div class="stat-line"><span>Today</span><strong>${esc(formatHours(total))}</strong></div><div class="stat-line"><span>Difference</span><strong>${previousTotal ? (difference >= 0 ? '+' : '−') + esc(formatHours(Math.abs(difference))) : 'Build a baseline'}</strong></div></div>`;
@@ -442,6 +450,7 @@
   }
 
   function renderPage(page) {
+    updateProfileAvatar();
     if (page === 'today') renderToday();
     if (page === 'train') renderTrain();
     if (page === 'food') renderFood();
@@ -576,14 +585,6 @@
     delete state.activeStudy; saveState(); clearInterval(studyTicker); renderStudy(); showToast(`${elapsedMinutes} min added to total study time.`);
   }
 
-  function addChapter() {
-    const subject = $('chapterSubject').value;
-    const name = $('chapterName').value.trim();
-    if (!name) { showToast('Enter a chapter or topic first.'); return; }
-    const log = logToday(); log.chapters.push({ subject, name }); log.done.study = true;
-    saveState(); renderStudy(); showToast("Chapter added to today's log.");
-  }
-
   function shareBackup() {
     const backup = JSON.stringify({ app: 'VYRO', version: 1, exportedAt: new Date().toISOString(), data: state }, null, 2);
     try {
@@ -646,7 +647,7 @@
     if (state.profile.onboarded) {
       $('signInGate').classList.add('hidden');
       document.querySelector('.app-shell').classList.remove('hidden');
-      renderPage('today');
+      updateProfileAvatar(); renderPage('today');
       showToast('Gmail linked to VYRO.');
     } else {
       renderOnboarding();
@@ -675,7 +676,6 @@
     if (action === 'rest-timer') startRestTimer();
     if (action === 'study-start') startStudy();
     if (action === 'study-stop') stopStudy();
-    if (action === 'add-chapter') addChapter();
     if (action === 'backup') shareBackup();
     if (action === 'enable-notifications') {
       if (window.VyroNative && window.VyroNative.requestNotifications) window.VyroNative.requestNotifications();
