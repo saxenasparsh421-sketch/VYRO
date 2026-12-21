@@ -18,7 +18,7 @@
 
   const defaultState = () => ({
     version: 1,
-    profile: { name: '', email: '', googleName: '', googleSignedIn: false, studyFocus: '', dietPreference: 'vegetarian', heightCm: '', weightKg: '', onboarded: false, strengthCleared: false, reminders: defaultReminders },
+    profile: { name: '', email: '', googleName: '', googleSignedIn: false, ageYears: '', activityLevel: 'light', studyFocus: '', dietPreference: 'vegetarian', heightCm: '', weightKg: '', onboarded: false, strengthCleared: false, reminders: defaultReminders },
     days: {},
     createdAt: new Date().toISOString()
   });
@@ -134,6 +134,8 @@
     document.querySelector('.app-shell').classList.add('hidden');
     $('setupName').value = state.profile.name || state.profile.googleName || '';
     $('setupEmail').value = state.profile.email || '';
+    $('setupAge').value = state.profile.ageYears || '';
+    $('setupActivity').value = state.profile.activityLevel || 'light';
     $('setupHeight').value = state.profile.heightCm || '';
     $('setupWeight').value = state.profile.weightKg || '';
     $('setupStudy').value = state.profile.studyFocus || '';
@@ -143,12 +145,14 @@
   function completeOnboarding() {
     var name = $('setupName').value.trim();
     var email = state.profile.email || '';
+    var age = $('setupAge').value.trim();
     var height = $('setupHeight').value.trim(), weight = $('setupWeight').value.trim();
     var studyFocus = $('setupStudy').value.trim();
     if (!state.profile.googleSignedIn || !/^[^\\s@]+@gmail\\.com$/i.test(email)) { showToast('Sign in with your Gmail account first.'); renderSignInGate(); return; }
-    if (!name || !height || !weight || !studyFocus) { showToast('Complete name, height, weight and study goal.'); return; }
+    if (!name || !age || !height || !weight || !studyFocus) { showToast('Complete name, age, height, weight and study goal.'); return; }
+    if (num(age) < 13 || num(age) > 100 || !Number.isInteger(Number(age))) { showToast('Please enter a valid age.'); return; }
     if (num(height) < 100 || num(height) > 230 || num(weight) < 25 || num(weight) > 200) { showToast('Please check the height and weight values.'); return; }
-    Object.assign(state.profile, { name, email, heightCm:height, weightKg:weight, studyFocus, dietPreference:$('setupDiet').value, onboarded:true });
+    Object.assign(state.profile, { name, email, ageYears:age, activityLevel:$('setupActivity').value, heightCm:height, weightKg:weight, studyFocus, dietPreference:$('setupDiet').value, onboarded:true });
     saveState(); $('onboarding').classList.add('hidden'); document.querySelector('.app-shell').classList.remove('hidden');
     renderPage('today'); showToast('Your VYRO profile is ready.');
   }
@@ -432,7 +436,7 @@
     const rows = reminders.map((r, i) => `<div class="toggle-row"><div style="flex:1"><strong style="font-size:12px">${esc(r.title || `Reminder ${i + 1}`)}</strong><div class="tiny">${esc(r.body || '')}</div><input class="control reminder-time" data-index="${i}" type="time" value="${esc(r.time || '09:00')}" style="margin-top:7px;max-width:140px;padding:8px"></div><input class="switch reminder-enabled" data-index="${i}" type="checkbox" ${r.enabled ? 'checked' : ''}></div>`).join('');
     $('page-settings').innerHTML = `
       <div class="eyebrow">PREFERENCES</div><div class="page-heading">Your VYRO setup.</div><p class="subheading">Keep the app fitted to your routine.</p>
-      <div class="section-head"><div class="section-title">Your profile</div></div><div class="card"><div class="field-grid"><div class="field"><label for="settingsHeight">HEIGHT (CM)</label><input type="number" id="settingsHeight" min="80" max="250" step="0.1" placeholder="e.g. 180" value="${esc(profile.heightCm)}"></div><div class="field"><label for="settingsWeight">WEIGHT (KG)</label><input type="number" id="settingsWeight" min="20" max="250" step="0.1" placeholder="Optional" value="${esc(profile.weightKg)}"></div></div><button class="btn secondary full" data-action="save-settings-profile">Save profile</button></div>
+      <div class="section-head"><div class="section-title">Your profile</div></div><div class="card"><div class="field-grid"><div class="field"><label for="settingsAge">AGE (YEARS)</label><input type="number" id="settingsAge" min="13" max="100" step="1" value="${esc(profile.ageYears)}"></div><div class="field"><label for="settingsHeight">HEIGHT (CM)</label><input type="number" id="settingsHeight" min="100" max="230" step="0.1" placeholder="e.g. 180" value="${esc(profile.heightCm)}"></div><div class="field"><label for="settingsWeight">WEIGHT (KG)</label><input type="number" id="settingsWeight" min="25" max="200" step="0.1" placeholder="Optional" value="${esc(profile.weightKg)}"></div></div><div class="field" style="margin-top:10px"><label for="settingsActivity">ACTIVITY LEVEL</label><select id="settingsActivity"><option value="light" ${profile.activityLevel === 'light' ? 'selected' : ''}>Lightly active</option><option value="moderate" ${profile.activityLevel === 'moderate' ? 'selected' : ''}>Moderately active</option><option value="active" ${profile.activityLevel === 'active' ? 'selected' : ''}>Active most days</option></select></div><button class="btn secondary full" data-action="save-settings-profile">Save profile</button></div>
       <div class="section-head"><div class="section-title">Daily notifications</div><span class="pill">On this device</span></div><div class="card">${rows}<div class="button-row" style="margin-top:13px"><button class="btn full" data-action="save-reminders">Save reminder times</button><button class="btn secondary full" data-action="enable-notifications">Enable notifications</button><button class="btn ghost full" data-action="test-notification">Send test</button></div><div class="small-note" style="margin-top:10px">Android may delay reminders slightly to save battery. Allow notifications in system settings. Reminder times follow your phone's local time.</div></div>
       <div class="section-head"><div class="section-title">App information</div></div><div class="card flat"><div class="stat-line"><span>App</span><strong>VYRO</strong></div><div class="stat-line"><span>Version</span><strong>1.1.0</strong></div><div class="stat-line"><span>Storage</span><strong>Local on device</strong></div><div class="stat-line"><span>Theme</span><strong>Graphite / silver</strong></div><div class="small-note" style="margin-top:10px">Adaptive planning uses your recorded entries to suggest schedule changes. It does not update app code or download new exercise prescriptions automatically.</div></div>`;
   }
@@ -502,11 +506,15 @@
   }
 
   function saveSettingsProfile() {
+    const age = $('settingsAge').value.trim();
     const height = $('settingsHeight').value.trim();
     const weight = $('settingsWeight').value.trim();
     if (height && (num(height) < 80 || num(height) > 250)) { showToast('Please check the height entry.'); return; }
     if (weight && (num(weight) < 20 || num(weight) > 250)) { showToast('Please check the weight entry.'); return; }
-    state.profile.heightCm = height; state.profile.weightKg = weight; saveState(); renderSettings(); showToast('Profile saved.');
+    if (age && (num(age) < 13 || num(age) > 100 || !Number.isInteger(Number(age)))) { showToast('Please check the age entry.'); return; }
+    state.profile.ageYears = age; state.profile.heightCm = height; state.profile.weightKg = weight;
+    state.profile.activityLevel = $('settingsActivity').value;
+    saveState(); renderSettings(); showToast('Profile saved.');
   }
 
   function saveReminders() {
