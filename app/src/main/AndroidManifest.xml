@@ -5,8 +5,8 @@
         android:allowBackup="true"
         android:fullBackupContent="true"
         android:label="VYRO"
-        android:icon="@drawable/vyro_icon"
-        android:roundIcon="@drawable/vyro_icon"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity
