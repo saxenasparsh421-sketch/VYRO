@@ -121,19 +121,10 @@
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2300);
   }
 
-  function renderSignInGate(message) {
-    $('signInGate').classList.remove('hidden');
-    $('onboarding').classList.add('hidden');
-    document.querySelector('.app-shell').classList.add('hidden');
-    if (message) $('signInMessage').textContent = message;
-  }
-
   function renderOnboarding() {
-    $('signInGate').classList.add('hidden');
     $('onboarding').classList.remove('hidden');
     document.querySelector('.app-shell').classList.add('hidden');
-    $('setupName').value = state.profile.name || state.profile.googleName || '';
-    $('setupEmail').value = state.profile.email || '';
+    $('setupName').value = state.profile.name || '';
     $('setupAge').value = state.profile.ageYears || '';
     $('setupActivity').value = state.profile.activityLevel || 'light';
     $('setupHeight').value = state.profile.heightCm || '';
@@ -144,15 +135,13 @@
 
   function completeOnboarding() {
     var name = $('setupName').value.trim();
-    var email = state.profile.email || '';
     var age = $('setupAge').value.trim();
     var height = $('setupHeight').value.trim(), weight = $('setupWeight').value.trim();
     var studyFocus = $('setupStudy').value.trim();
-    if (!state.profile.googleSignedIn || !/^[^\s@]+@gmail\.com$/i.test(email)) { showToast('Sign in with your Gmail account first.'); renderSignInGate(); return; }
     if (!name || !age || !height || !weight || !studyFocus) { showToast('Complete name, age, height, weight and study goal.'); return; }
     if (num(age) < 13 || num(age) > 100 || !Number.isInteger(Number(age))) { showToast('Please enter a valid age.'); return; }
     if (num(height) < 100 || num(height) > 230 || num(weight) < 25 || num(weight) > 200) { showToast('Please check the height and weight values.'); return; }
-    Object.assign(state.profile, { name, email, ageYears:age, activityLevel:$('setupActivity').value, heightCm:height, weightKg:weight, studyFocus, dietPreference:$('setupDiet').value, onboarded:true });
+    Object.assign(state.profile, { name, ageYears:age, activityLevel:$('setupActivity').value, heightCm:height, weightKg:weight, studyFocus, dietPreference:$('setupDiet').value, onboarded:true });
     saveState(); $('onboarding').classList.add('hidden'); document.querySelector('.app-shell').classList.remove('hidden');
     renderPage('today'); showToast('Your VYRO profile is ready.');
   }
@@ -448,14 +437,13 @@
         <div class="row" style="align-items:center">
           <div class="profile-large-initial">${esc((profile.name || profile.googleName || 'V').trim().slice(0,1).toUpperCase())}</div>
           <div style="min-width:0;flex:1"><div style="font-size:19px;font-weight:680;letter-spacing:-.03em">${esc(profile.name || profile.googleName || 'VYRO user')}</div><div class="small-note">${esc(profile.email || 'Gmail not connected')}</div></div>
-          <span class="pill">Google linked</span>
+          <span class="pill">Local profile</span>
         </div>
       </div>
       <div class="section-head"><div class="section-title">Profile details</div></div>
       <div class="card">
         <div class="field"><label for="settingsName">YOUR NAME</label><input id="settingsName" maxlength="50" value="${esc(profile.name || '')}" placeholder="Your name"></div>
-        <div class="field"><label for="settingsEmail">GOOGLE ACCOUNT</label><input id="settingsEmail" type="email" readonly value="${esc(profile.email || '')}" placeholder="Sign in with Google"></div>
-        <div class="field-grid">
+          <div class="field-grid">
           <div class="field"><label for="settingsAge">AGE (YEARS)</label><input type="number" id="settingsAge" min="13" max="100" step="1" value="${esc(profile.ageYears)}"></div>
           <div class="field"><label for="settingsHeight">HEIGHT (CM)</label><input type="number" id="settingsHeight" min="100" max="230" step="0.1" placeholder="e.g. 180" value="${esc(profile.heightCm)}"></div>
           <div class="field"><label for="settingsWeight">WEIGHT (KG)</label><input type="number" id="settingsWeight" min="25" max="200" step="0.1" placeholder="Optional" value="${esc(profile.weightKg)}"></div>
@@ -466,7 +454,7 @@
           <div class="field"><label for="settingsDiet">FOOD PREFERENCE</label><select id="settingsDiet"><option value="vegetarian" ${profile.dietPreference === 'vegetarian' ? 'selected' : ''}>Vegetarian</option><option value="vegan" ${profile.dietPreference === 'vegan' ? 'selected' : ''}>Vegan</option><option value="other" ${profile.dietPreference === 'other' ? 'selected' : ''}>Flexible</option></select></div>
         </div>
         <button class="btn full" data-action="save-settings-profile">Save profile changes</button>
-        <p class="small-note" style="margin-top:10px">Your Gmail is used for sign-in. Your health and daily tracking data are stored locally on this phone in this version.</p>
+        <p class="small-note" style="margin-top:10px">Your profile and daily tracking data are stored locally on this phone in this version.</p>
       </div>
       <div class="section-head"><div class="section-title">Daily notifications</div><span class="pill">On this device</span></div><div class="card">${rows}<div class="button-row" style="margin-top:13px"><button class="btn full" data-action="save-reminders">Save reminder times</button><button class="btn secondary full" data-action="enable-notifications">Enable notifications</button><button class="btn ghost full" data-action="test-notification">Send test</button></div><div class="small-note" style="margin-top:10px">Allow notifications in Android settings. Reminder times follow your phone’s local time.</div></div>
       <div class="section-head"><div class="section-title">About VYRO</div></div><div class="card flat"><div class="stat-line"><span>App</span><strong>VYRO</strong></div><div class="stat-line"><span>Version</span><strong>1.3.0</strong></div><div class="stat-line"><span>Storage</span><strong>On this device</strong></div><div class="stat-line"><span>Appearance</span><strong>Section-based themes</strong></div><div class="small-note" style="margin-top:10px">VYRO adjusts planning suggestions from the entries you choose to record. It does not silently change its own code or prescribe medical treatment.</div></div>`;
@@ -660,30 +648,6 @@
     const log = logToday(); log.done[id] = !log.done[id]; saveState(); renderToday();
   }
 
-  window.onVyroGoogleSignInResult = function (name, email, error) {
-    if (error) { showToast(error); $('signInMessage').textContent = error; return; }
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    if (!/^[^\\s@]+@gmail\\.com$/.test(cleanEmail)) {
-      showToast('Please select a personal Gmail account.');
-      $('signInMessage').textContent = 'Use a personal @gmail.com account to continue.';
-      return;
-    }
-    state.profile.googleSignedIn = true;
-    state.profile.googleName = String(name || '').trim();
-    state.profile.email = cleanEmail;
-    if (!state.profile.name) state.profile.name = state.profile.googleName;
-    saveState();
-    if (state.profile.onboarded) {
-      $('signInGate').classList.add('hidden');
-      document.querySelector('.app-shell').classList.remove('hidden');
-      updateProfileAvatar(); renderPage('today');
-      showToast('Gmail linked to VYRO.');
-    } else {
-      renderOnboarding();
-      showToast('Gmail verified. Complete your profile.');
-    }
-  };
-
   document.addEventListener('click', (event) => {
     const nav = event.target.closest('[data-page]');
     if (nav && nav.classList.contains('nav-item')) { go(nav.dataset.page); return; }
@@ -693,7 +657,6 @@
     if (action === 'navigate') go(button.dataset.page);
     if (action === 'open-task') go(button.dataset.page);
     if (action === 'complete-onboarding') completeOnboarding();
-    if (action === 'google-sign-in') { if (window.VyroNative && window.VyroNative.beginGoogleSignIn) window.VyroNative.beginGoogleSignIn(); else showToast('Google sign-in is available in the Android app.'); }
     if (action === 'approve-meal-plan') { const meals = readMealRows('tomorrowMeal'); if (mealKeys.some((key) => !mealCategories.some((category) => String(meals[key][category] || '').trim()))) { showToast('Choose at least one option for each meal before confirming.'); return; } state.mealPlans = state.mealPlans || {}; state.mealPlans[tomorrowKey] = meals; saveState(); renderFood(); showToast('Tomorrow’s meal chart approved.'); }
     if (action === 'save-run') saveRun();
     if (action === 'save-exercise') saveExercise();
@@ -743,9 +706,8 @@
 
   $('openSettings').addEventListener('click', () => go('settings'));
   loadState();
-  if (!state.profile.googleSignedIn) renderSignInGate();
-  else if (!state.profile.onboarded) renderOnboarding();
-  else { $('signInGate').classList.add('hidden'); $('onboarding').classList.add('hidden'); document.querySelector('.app-shell').classList.remove('hidden'); renderPage('today'); }
+  if (!state.profile.onboarded) renderOnboarding();
+  else { $('onboarding').classList.add('hidden'); document.querySelector('.app-shell').classList.remove('hidden'); renderPage('today'); }
   // Schedule default reminders once; Android still asks for permission before showing notifications.
   try {
     if (window.VyroNative && window.VyroNative.setReminders) {
