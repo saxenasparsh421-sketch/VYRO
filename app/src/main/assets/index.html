@@ -8,20 +8,6 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <section class="sign-in-gate hidden" id="signInGate">
-    <div class="sign-in-brand">
-      <img class="sign-in-logo" src="vyro_logo.webp" alt="VYRO logo">
-      <div class="eyebrow">TRAIN · TRACK · IMPROVE</div>
-    </div>
-    <h1>Welcome to VYRO.</h1>
-    <p class="subheading">Sign in with your Gmail account to create your personal profile and keep your daily routine organised.</p>
-    <div class="card sign-in-card">
-      <div class="eyebrow">YOUR ACCOUNT</div>
-      <button class="btn google-sign-in full" data-action="google-sign-in"><span class="google-g">G</span> Continue with Google</button>
-      <p class="small-note" id="signInMessage">Google sign-in is required before setting up your profile.</p>
-    </div>
-    <p class="small-note sign-in-privacy">VYRO only receives your Google account name and email for sign-in. Your health and daily entries stay on this device in this build.</p>
-  </section>
   <section class="onboarding hidden" id="onboarding">
     <div class="onboarding-brand"><img class="brand-logo-large" src="vyro_logo.webp" alt="VYRO logo"><span>VYRO</span></div>
     <div class="eyebrow">YOUR PERSONAL SPACE</div>
@@ -29,7 +15,7 @@
     <p class="subheading">A few details help VYRO keep your training, food, sleep and study realistic.</p>
     <div class="card onboarding-card">
       <div class="field"><label for="setupName">YOUR NAME</label><input id="setupName" maxlength="50" autocomplete="name" placeholder="Name"></div>
-      <div class="field"><label for="setupEmail">SIGNED-IN GMAIL ACCOUNT</label><input id="setupEmail" type="email" maxlength="120" autocomplete="email" readonly placeholder="Google account required"></div>
+      <div class="field"></div>
       <div class="field-grid">
         <div class="field"><label for="setupAge">AGE (YEARS)</label><input id="setupAge" type="number" min="13" max="100" step="1" inputmode="numeric" placeholder="Your age"></div>
         <div class="field"><label for="setupHeight">HEIGHT (CM)</label><input id="setupHeight" type="number" min="100" max="230" step="0.1" inputmode="decimal" placeholder="e.g. 178"></div>
@@ -39,7 +25,7 @@
       <div class="field"><label for="setupStudy">WHAT ARE YOU STUDYING FOR?</label><input id="setupStudy" maxlength="100" placeholder="e.g. NEET 2027"></div>
       <div class="field"><label for="setupDiet">FOOD PREFERENCE</label><select id="setupDiet"><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option><option value="other">Other / flexible</option></select></div>
       <button class="btn full" data-action="complete-onboarding">Create my VYRO profile</button>
-      <p class="small-note">Your Google account is linked for sign-in. Profile and activity records are stored on this phone in this version.</p>
+      <p class="small-note">Your profile and activity records are stored on this phone in this version.</p>
     </div>
   </section>
   <div class="app-shell">
